@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>別冊 出典一覧表 — Microsoft Entra ID / Active Directory</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html">表紙・構成</a>
+  <a href="01_technical_spec.html">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html" class="current">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">APPENDIX / SOURCE LIST</p>
+  <h1>Microsoft Entra ID / Active Directory<br>出典一覧表</h1>
+  <table>
+    <tr><th>文書番号</th><td>EAD-SRC-2026-01（v1.0）</td></tr>
+    <tr><th>作成日・参照日</th><td>2026-09-19（すべての出典の参照日）</td></tr>
+    <tr><th>収録件数</th><td>47 件（Microsoft Learn 46 件、Microsoft 公式価格ページ 1 件）</td></tr>
+    <tr><th>用途</th><td>第I編・第II編の各記述の一次情報への追跡、および定期的な値の再確認</td></tr>
+  </table>
+</div>
+
+<h2>1. 出典の採用方針</h2>
+<ol>
+  <li><strong>一次情報のみ</strong>：Microsoft Learn および Microsoft 公式サイトの記載だけを採用した。ベンダーブログ、コミュニティ記事、第三者メディアは値の根拠として採用していない。</li>
+  <li><strong>検索スニペット由来の 4 件を明示</strong>：本書の調査では、ページ本文を直接取得できず、Microsoft Learn 上の該当ページの検索結果スニペットで値を確認した出典が 4 件ある（S-35・S-36・S-38・S-44）。表の「取得方法」列に明記した。設計に採用する前に本文を直接確認することを推奨する。</li>
+  <li><strong>アーカイブ文書の扱い</strong>：AD DS のスケール限界（S-31）と旧サイトリンク仕様（S-36）は Windows Server 2003 系のアーカイブ文書だが、Microsoft は現行ドキュメント（S-28「Database 32k pages」など）から S-31 を参照しており、現行仕様の根拠として扱われている。</li>
+  <li><strong>第三者情報を採用しなかった例</strong>：条件付きアクセスポリシー上限の「244」（2026 年 4 月引き上げとする報道）、<code>ms-DS-MachineAccountQuota</code> の既定値 10、gMSA のパスワード更新間隔 30 日、パスキーの 1 ユーザー 10 件上限、MSOnline／AzureAD PowerShell の提供終了日。これらは第II編で <span class="tag dt">未確認</span> として扱った。</li>
+</ol>
+
+<h2>2. 出典一覧</h2>
+
+<h3>2.1 Microsoft Entra ID（S-01 〜 S-26）</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+<thead><tr>
+<th style="width:58px">ID</th><th style="width:290px">原題</th><th style="width:96px">文書更新日</th><th style="width:86px">取得方法</th><th>URL／主な参照箇所</th>
+</tr></thead>
+<tbody>
+<tr><td class="id">S-01</td><td>Service limits and restrictions - Microsoft Entra ID</td><td>2026-07-29<br>（更新 2026-08-04）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/users/directory-service-limits-restrictions" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/users/directory-service-limits-restrictions</a><br>テナント／ドメイン／リソースクォータ、スキーマ拡張、グループ・アプリ・ロール・管理単位・条件付きアクセス（240）・B2B 招待・アプリケーションプロキシ・テナントガバナンスの各上限</td></tr>
+<tr><td class="id">S-02</td><td>Configurable Token Lifetimes - Microsoft identity platform</td><td>2026-04-08</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity-platform/configurable-token-lifetimes" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity-platform/configurable-token-lifetimes</a><br>アクセス／ID／SAML トークンの既定値と設定範囲、更新・セッショントークンの既定値と構成廃止（2021-01-30）、ポリシーの優先順位</td></tr>
+<tr><td class="id">S-03</td><td>Self-service password reset policies - Microsoft Entra ID</td><td>2026-05-26</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-policy" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-policy</a><br>UPN のポリシー（113/64/48 文字）、クラウドパスワードポリシー、パスワード有効期限、管理者 two-gate ポリシー</td></tr>
+<tr><td class="id">S-04</td><td>Prevent Attacks Using Smart Lockout</td><td>2026-06-03</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/howto-password-smart-lockout" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/howto-password-smart-lockout</a><br>しきい値 10（US Gov 3）、ロックアウト 60 秒、直近 3 ハッシュ追跡、オンプレ AD との設計指針</td></tr>
+<tr><td class="id">S-05</td><td>Microsoft Entra Connect: Prerequisites and hardware</td><td>2026-01-16<br>（更新 2026-07-30）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-install-prerequisites" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-install-prerequisites</a><br>必須アップグレード（2026-09-30／2.5.79.0）、ハードウェア要件表、SQL 要件、LocalDB 10 GB、TLS 1.2、RODC・Server Core 非対応</td></tr>
+<tr><td class="id">S-06</td><td>Microsoft Entra Connect Sync: Scheduler</td><td>2025-04-09<br>（更新 2026-02-26）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-sync-feature-scheduler" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-sync-feature-scheduler</a><br>同期サイクル 30 分、7 日ルール、PurgeRunHistoryInterval 7 日、コネクタオーバーライド</td></tr>
+<tr><td class="id">S-07</td><td>Implement password hash synchronization with Microsoft Entra Connect Sync</td><td>2025-04-09<br>（更新 2026-04-21）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-password-hash-synchronization" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-password-hash-synchronization</a><br>2 分周期、PBKDF2/HMAC-SHA256 1,000 回、10 バイトソルト、CloudPasswordPolicy…、accountExpires 非同期、Domain Services 向けハッシュ処理</td></tr>
+<tr><td class="id">S-08</td><td>Microsoft Entra Connect: Supported topologies</td><td>2025-04-09<br>（更新 2026-02-26）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/plan-connect-topologies" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/plan-connect-topologies</a><br>1 テナント 1 同期サーバー、ステージング、複数フォレスト、複数テナント時の書き戻し制限とフォレストレベル構成の制約</td></tr>
+<tr><td class="id">S-09</td><td>Hybrid Identity required ports and protocols</td><td>2025-04-09<br>（更新 2026-05-26）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-ports" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-ports</a><br>Connect ↔ AD／Entra ID／AD FS・WAP／PTA／Connect Health の各ポート表</td></tr>
+<tr><td class="id">S-10</td><td>Microsoft Entra Connect: Version release history</td><td>2026-09-16</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-version-history" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-version-history</a><br>必須アップグレード期限、2.x の 12 か月ルール、1.x 全廃、最新版 2.6.91.0（2026-09-16）とバージョン別サポート終了日</td></tr>
+<tr><td class="id">S-11</td><td>What is Microsoft Entra Cloud sync?</td><td>2025-02-17<br>（更新 2026-03-13）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/cloud-sync/what-is-cloud-sync" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/hybrid/cloud-sync/what-is-cloud-sync</a><br>2 分周期、複数エージェント、切断フォレスト対応、SCIM・Service Bus</td></tr>
+<tr><td class="id">S-12</td><td>Microsoft Graph service-specific throttling limits（Identity and access）</td><td>2025-01-14</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/graph/throttling-limits" target="_blank" rel="noopener">learn.microsoft.com/en-us/graph/throttling-limits</a><br>リソースユニット（3,500／5,000／8,000）、書き込み上限、要求コスト表、コスト修正子、スロットリングヘッダー</td></tr>
+<tr><td class="id">S-13</td><td>Configure a Temporary Access Pass in Microsoft Entra ID</td><td>2026-03-04</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass</a><br>TAP の既定値と範囲の表、10 分ルール、1 ユーザー 1 件、ゲストの扱い、トークン有効期間の上限</td></tr>
+<tr><td class="id">S-14</td><td>Passkeys (FIDO2) authentication method in Microsoft Entra ID</td><td>2026-02-02</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2</a><br>デバイスバインド型と同期型の違い、構成証明の強制時の挙動</td></tr>
+<tr><td class="id">S-15</td><td>Microsoft Entra authentication overview</td><td>2026-04-30<br>（更新 2026-09-16）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication</a><br>認証方法一覧（1 要素目／2 要素目／SSPR）、フィッシング耐性のある方法</td></tr>
+<tr><td class="id">S-16</td><td>How number matching works in MFA push notifications for Authenticator</td><td>2025-11-06</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-mfa-number-match" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/how-to-mfa-number-match</a><br>番号照合の強制、AD FS アダプター／NPS 拡張の条件、TOTP 要求のレジストリ</td></tr>
+<tr><td class="id">S-17</td><td>Plan for mandatory Microsoft Entra multifactor authentication</td><td>2026-04-03<br>（更新 2026-07-06）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication</a><br>フェーズ 1／2 の対象アプリと日付、延期期限、ブレークグラス・ワークロード ID の扱い、ROPC 非互換</td></tr>
+<tr><td class="id">S-18</td><td>Configure adaptive session lifetime policies</td><td>2026-04-02<br>（更新 2026-07-02）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-session-lifetime" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-session-lifetime</a><br>サインイン頻度、永続的ブラウザーセッション、5 分のプロンプト許容、既知の問題</td></tr>
+<tr><td class="id">S-19</td><td>Configure Microsoft Entra role settings in PIM</td><td>2026-04-23</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings</a><br>アクティブ化 1〜24 時間、認証コンテキストと 10 分ウィンドウ、割り当て期間、通知 1,000 件上限、ロックアウト注意</td></tr>
+<tr><td class="id">S-20</td><td>Microsoft Entra data retention</td><td>2026-01-06<br>（更新 2026-03-25）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention</a><br>監査・サインイン・MFA・リスクの保持期間表、収集開始時点、遡及しない旨</td></tr>
+<tr><td class="id">S-21</td><td>What are risk detections? - Microsoft Entra ID Protection</td><td>2026-04-22</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks</a><br>サインインリスク 19 種・ユーザーリスク 10 種、ライセンス要件、学習期間</td></tr>
+<tr><td class="id">S-22</td><td>Microsoft Entra licensing</td><td>2026-06-18<br>（更新 2026-07-28）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/fundamentals/licensing" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/fundamentals/licensing</a><br>エディション構成、認証機能の対応表、ID ガバナンスの機能別ライセンス表、PIM のライセンス失効時の挙動、ライフサイクルワークフロー 50／カスタム拡張 100</td></tr>
+<tr><td class="id">S-23</td><td>Microsoft Entra Plans and Pricing（Microsoft 公式価格ページ）</td><td>参照日 2026-09-19</td><td>本文取得</td>
+<td><a href="https://www.microsoft.com/en-us/security/business/microsoft-entra-pricing" target="_blank" rel="noopener">microsoft.com/en-us/security/business/microsoft-entra-pricing</a><br>P1 $7／P2 $10／Suite $12／ID Governance $7／Internet・Private Access 各 $5／Workload ID $3（いずれも年間契約・月額・USD）</td></tr>
+<tr><td class="id">S-24</td><td>External ID Pricing - Microsoft Entra External ID</td><td>2026-06-22</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/external-id/external-identities-pricing" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/external-id/external-identities-pricing</a><br>MAU 課金の対象範囲、プレミアムアドオン（M2M／SMS／Go-Local／ID Governance／GSA for Guests）</td></tr>
+<tr><td class="id">S-25</td><td>Overview of Microsoft Entra Domain Services</td><td>2026-02-16<br>（更新 2026-03-03）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/domain-services/overview" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/domain-services/overview</a><br>DC 2 台・アクセス不可、一方向同期、LDAP 書き込みの制約、位置づけ（AD 最小化の橋渡し）</td></tr>
+<tr><td class="id">S-26</td><td>Management concepts for Microsoft Entra Domain Services</td><td>2026-06-22<br>（更新 2026-06-23）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/domain-services/administration-concepts" target="_blank" rel="noopener">learn.microsoft.com/en-us/entra/identity/domain-services/administration-concepts</a><br>SKU 表（オブジェクト数・認証量・バックアップ頻度）、信頼の方向、RPO／RTO、パスワードハッシュの前提</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>2.2 Active Directory Domain Services（S-27 〜 S-47）</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+<thead><tr>
+<th style="width:58px">ID</th><th style="width:290px">原題</th><th style="width:96px">文書更新日</th><th style="width:86px">取得方法</th><th>URL／主な参照箇所</th>
+</tr></thead>
+<tbody>
+<tr><td class="id">S-27</td><td>Active Directory Domain Services Functional Levels</td><td>2025-10-30</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/active-directory-functional-levels" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/active-directory-functional-levels</a><br>2025／2016／2012 R2 の相互運用表、各レベルの機能、Protected Users・認証ポリシーの前提</td></tr>
+<tr><td class="id">S-28</td><td>Database 32k pages for Active Directory on Windows Server</td><td>2024-10-25<br>（更新 2025-05-01）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/32k-pages-optional-feature" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/32k-pages-optional-feature</a><br>前提条件、8k シミュレーションモード、インプレースアップグレード時の挙動、不可逆性とバックアップへの影響</td></tr>
+<tr><td class="id">S-29</td><td>What's new in Windows Server 2025（AD DS・セキュリティ節）</td><td>2026-01-15<br>（更新 2026-02-16）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2025" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2025</a><br>32k ページ、スキーマ更新、機能レベル 10、LDAP シール既定／TLS 1.3、機密属性、Kerberos／PKINIT／RC4、SAM RPC、NUMA、カウンター、dMSA、LAPS</td></tr>
+<tr><td class="id">S-30</td><td>Windows Server Active Directory schema updates</td><td>2025-02-06<br>（更新 2026-02-16）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/schema-updates" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/schema-updates</a><br>objectVersion とリリースの対応、Sch*.ldf の内容</td></tr>
+<tr><td class="id">S-31</td><td>Active Directory Maximum Limits - Scalability（アーカイブ）</td><td>2015-03-12<br>（更新 2023-07-19）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc756101(v=ws.10)" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc756101(v=ws.10)</a><br>DNT／RID／ACL／グループ所属 1,015／名前長／GPO 999／信頼 2,400／LDAP 5,000／非リンク属性 1,300／5 MB／MaxTokenSize 48,000</td></tr>
+<tr><td class="id">S-32</td><td>View and set LDAP policy with Ntdsutil（KB315071）</td><td>2026-02-12<br>（更新 2026-02-18）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/view-set-ldap-policy-using-ntdsutil" target="_blank" rel="noopener">learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/view-set-ldap-policy-using-ntdsutil</a><br>LDAP 管理限度の既定値一覧、反映条件、DC／サイト単位のポリシー適用手順</td></tr>
+<tr><td class="id">S-33</td><td>Service overview and network port requirements - Windows Server</td><td>2026-02-12<br>（更新 2026-02-19）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements" target="_blank" rel="noopener">learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements</a><br>AD／LSASS のポート表、動的ポート範囲、LDAP クライアントの ICMP 設定</td></tr>
+<tr><td class="id">S-34</td><td>Active Directory Replication Concepts</td><td>2025-05-12<br>（更新 2025-09-23）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/replication/active-directory-replication-concepts" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/replication/active-directory-replication-concepts</a><br>KCC、接続オブジェクト、サイト・サイトリンク・ブリッジ、ブリッジヘッド、GC、ユニバーサルグループキャッシュ</td></tr>
+<tr><td class="id">S-35</td><td>Modify the default intra-site DC replication interval</td><td>—</td><td><strong>検索スニペット</strong></td>
+<td><a href="https://learn.microsoft.com/en-US/troubleshoot/windows-server/identity/modify-default-intra-site-dc-replication-interval" target="_blank" rel="noopener">learn.microsoft.com/en-US/troubleshoot/windows-server/identity/modify-default-intra-site-dc-replication-interval</a><br>Replicator notify pause after modify＝15 秒、between DSAs＝3 秒、レジストリパス</td></tr>
+<tr><td class="id">S-36</td><td>Changing site link properties: Active Directory（アーカイブ）</td><td>—</td><td><strong>検索スニペット</strong></td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc794914(v=ws.10)" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc794914(v=ws.10)</a><br>DEFAULTIPSITELINK のコスト 100、間隔 180 分（15〜10,080 分）、コスト範囲 1〜32,767</td></tr>
+<tr><td class="id">S-37</td><td>Database garbage collection process（KB198793）</td><td>2026-02-12<br>（更新 2026-02-18）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/database-garbage-collection-caculation-of-allowed-intervals" target="_blank" rel="noopener">learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/database-garbage-collection-caculation-of-allowed-intervals</a><br>garbageCollPeriod 12 時間（1〜168）、TSL 180／60 日と最小値、不正値時に既定へ戻る挙動、オンライン／オフラインデフラグ</td></tr>
+<tr><td class="id">S-38</td><td>Group Policy processing for Windows</td><td>—</td><td><strong>検索スニペット</strong></td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing</a><br>更新間隔 90 分＋最大 30 分のオフセット、DC は 5 分</td></tr>
+<tr><td class="id">S-39</td><td>Maximum password age（セキュリティポリシー設定）</td><td>2017-04-19<br>（更新 2026-04-27）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-password-age" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-password-age</a><br>既定 42 日、範囲 0〜999、セキュリティベースラインに有効期限ポリシーを含めない旨</td></tr>
+<tr><td class="id">S-40</td><td>Minimum password length（セキュリティポリシー設定）</td><td>2022-03-30<br>（更新 2026-04-27）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/minimum-password-length" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/minimum-password-length</a><br>既定 7 文字（スタンドアロンは 0）、範囲 0〜14、14 超は非サポート</td></tr>
+<tr><td class="id">S-41</td><td>Account lockout threshold（セキュリティポリシー設定）</td><td>2018-11-02<br>（更新 2026-04-27）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold</a><br>既定 0、範囲 0〜999、ベースライン推奨 10、組み込み Administrator の除外</td></tr>
+<tr><td class="id">S-42</td><td>Maximum lifetime for service ticket</td><td>2017-04-19<br>（更新 2026-04-27）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-lifetime-for-service-ticket" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-lifetime-for-service-ticket</a><br>既定 600 分、範囲 10〜99,999 分または 0</td></tr>
+<tr><td class="id">S-43</td><td>Maximum tolerance for computer clock synchronization</td><td>2017-04-19<br>（更新 2026-04-27）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization" target="_blank" rel="noopener">learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization</a><br>既定 5 分、範囲 1〜99,999 分</td></tr>
+<tr><td class="id">S-44</td><td>Maximum lifetime for user ticket／Maximum lifetime for user ticket renewal</td><td>—</td><td><strong>検索スニペット</strong></td>
+<td><a href="https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/maximum-lifetime-for-user-ticket" target="_blank" rel="noopener">…/security-policy-settings/maximum-lifetime-for-user-ticket</a>／<a href="https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/maximum-lifetime-for-user-ticket-renewal" target="_blank" rel="noopener">…/maximum-lifetime-for-user-ticket-renewal</a><br>TGT 既定 10 時間、更新の最大有効期間 既定 7 日</td></tr>
+<tr><td class="id">S-45</td><td>Get started with Windows LAPS and Windows Server Active Directory</td><td>2025-04-11<br>（更新 2026-04-16）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory</a><br>DFL 2016 の暗号化要件、スキーマ更新、権限設計、1 時間の処理周期、災害時のパスワード取得</td></tr>
+<tr><td class="id">S-46</td><td>Delegated Managed Service Accounts overview in Windows Server 2025</td><td>2025-05-30<br>（更新 2026-02-16）</td><td>本文取得</td>
+<td><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/delegated-managed-service-accounts/delegated-managed-service-accounts-overview" target="_blank" rel="noopener">learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/delegated-managed-service-accounts/delegated-managed-service-accounts-overview</a><br>gMSA との比較、移行フローと 14／28 日の待機、属性変化、レルム、制約なし委任の停止</td></tr>
+<tr><td class="id">S-47</td><td>Active Directory Flexible Single Master Operation (FSMO) roles in Windows</td><td>参照日 2026-09-19</td><td>検索結果で確認</td>
+<td><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/fsmo-roles" target="_blank" rel="noopener">learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/fsmo-roles</a><br>5 つの FSMO 役割とスコープ（フォレスト 2／ドメイン 3）、各役割の責務</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>3. 更新時の確認手順</h2>
+<ol>
+  <li>本表の URL を開き、ページ冒頭の <code>ms.date</code>（または「最終更新日」）を確認する。</li>
+  <li>本書の参照日 <strong>2026-09-19</strong> より新しい場合、該当箇所の数値・表現の差分を確認する。</li>
+  <li>差分があれば、第II編の該当行を改訂し、第I編の本文と第19章（時間軸）にも反映する。改訂履歴に出典 ID と変更前後の値を残す。</li>
+  <li>四半期に 1 回、少なくとも次の 5 件は必ず確認する。
+    <ul>
+      <li>S-01（サービスの制限と制約）— 上限値の改定が頻繁</li>
+      <li>S-10（Entra Connect バージョン履歴）— 12 か月ローリングでサポート期限が動く</li>
+      <li>S-27／S-29（機能レベル／Windows Server の新機能）— 既定動作の変更が入る</li>
+      <li>S-22／S-23（ライセンスと価格）</li>
+      <li>S-17（MFA 必須化）— 適用日と延期期限</li>
+    </ul>
+  </li>
+</ol>
+
+<h2>4. 本書で扱わなかった領域</h2>
+<ul>
+  <li><strong>AD CS</strong>（証明書テンプレート、CA 階層、証明書ベース認証のオンプレ側設定）、<strong>AD FS</strong> の詳細構成、<strong>AD LDS</strong>、<strong>AD RMS</strong>。</li>
+  <li><strong>Global Secure Access</strong>（Microsoft Entra Internet Access／Private Access）の設計値、<strong>Verified ID</strong> の発行フロー、<strong>Permissions Management</strong>。</li>
+  <li><strong>Microsoft Intune</strong> によるデバイス管理、<strong>Windows Hello for Business</strong> の展開設計、<strong>Defender for Identity</strong>。</li>
+  <li><strong>Azure RBAC</strong>（サブスクリプション／リソースのロール）。Entra ロールとは別体系である。</li>
+  <li><strong>Microsoft Entra External ID（外部テナント）</strong> のユーザーフロー・カスタムポリシー詳細、旧 Azure AD B2C の個別仕様。</li>
+  <li>DFSR（SYSVOL レプリケーション）の詳細パラメータ、DNS の設計値（スキャベンジング等）、W32Time の階層設計。</li>
+</ul>
+
+<h2>5. 表記・用語について</h2>
+<ul>
+  <li>製品名は 2026-09 時点の名称を用いた。旧称は Microsoft Entra ID（旧 Azure Active Directory）、Microsoft Entra Connect Sync（旧 Azure AD Connect）、Microsoft Entra Domain Services（旧 Azure AD DS）。</li>
+  <li>価格は Microsoft 公式価格ページの米国・USD 表示であり、日本円価格・EA／CSP の実売条件は含まない。</li>
+  <li>「既定値」は Microsoft が既定として明記している値、「設定可能範囲」は公式に許容される値域を指す。運用上の推奨値とは区別している。</li>
+</ul>
+
+<footer>
+<p>Microsoft Entra ID / Active Directory 出典一覧表（EAD-SRC-2026-01 v1.0）／作成日 2026-09-19。<br>
+全 47 件の出典はいずれも Microsoft 公式の一次情報であり、参照日は 2026-09-19 である。外部リンクは新しいタブで開く。</p>
+</footer>
+
+</div>
+</body>
+</html>

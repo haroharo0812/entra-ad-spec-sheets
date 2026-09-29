@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microsoft Entra ID / Active Directory 技術仕様書・パラメータシート 一式</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html" class="current">表紙・構成</a>
+  <a href="01_technical_spec.html">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">DOCUMENT SET / MICROSOFT ENTRA ID &amp; ACTIVE DIRECTORY</p>
+  <h1>Microsoft Entra ID / Active Directory<br>技術仕様書・パラメータシート 一式</h1>
+  <table>
+    <tr><th>文書体系</th><td>第I編 技術仕様書（EAD-SPEC-2026-01）／第II編 パラメータシート（EAD-PARAM-2026-01）／別冊 出典一覧表（EAD-SRC-2026-01）</td></tr>
+    <tr><th>版・作成日</th><td>v1.0／2026-09-19</td></tr>
+    <tr><th>調査対象</th><td>Active Directory Domain Services（Windows Server 2025 まで）、Microsoft Entra ID（テナント・認証・条件付きアクセス・ロール／ガバナンス・監視）、ハイブリッド ID（Entra Connect Sync・Cloud Sync・PHS）、Microsoft Entra Domain Services、ライセンスと価格</td></tr>
+    <tr><th>出典</th><td>Microsoft 公式ドキュメント 47 件（Microsoft Learn 46 件＋公式価格ページ 1 件／すべて一次情報・参照日 2026-09-19）</td></tr>
+  </table>
+</div>
+
+<h2>文書構成</h2>
+<div class="cards">
+  <div class="card">
+    <h3>第I編　技術仕様書</h3>
+    <p>全 20 章。AD DS の論理・物理構造からデータストア、認証、ポリシー、Windows Server 2025 の変更点、Entra ID のテナント制限・認証・条件付きアクセス・ガバナンス、ハイブリッド ID、ライセンスまでを叙述形式で整理。制約事項と未確認事項も明記。</p>
+    <a href="01_technical_spec.html">→ 01_technical_spec.html を開く</a>
+  </div>
+  <div class="card">
+    <h3>第II編　パラメータシート</h3>
+    <p>17 区分・355 パラメータ。「ID／パラメータ／既定値／設定可能範囲・上限／単位／適用スコープ／出典」の 7 列で一覧化。キーワード検索と区分フィルタを内蔵。</p>
+    <a href="02_parameter_sheet.html">→ 02_parameter_sheet.html を開く</a>
+  </div>
+  <div class="card">
+    <h3>別冊　出典一覧表</h3>
+    <p>全 47 出典の書誌情報（原題／文書更新日／取得方法／URL／主な参照箇所）。採用方針、検索スニペット由来の 4 件の明示、更新時の確認手順、扱わなかった領域を収録。</p>
+    <a href="03_source_list.html">→ 03_source_list.html を開く</a>
+  </div>
+</div>
+
+<h2>パラメータ区分一覧</h2>
+<table class="tbl">
+<thead><tr><th style="width:80px">区分</th><th style="width:260px">対象</th><th style="width:66px">件数</th><th>主な収録内容</th></tr></thead>
+<tbody>
+<tr><td class="id">ETN</td><td>Entra テナント・ディレクトリ基盤</td><td class="num">26</td><td>オブジェクトクォータ（50,000／300,000）、ドメイン数、スキーマ拡張、UPN 長 113、B2B 招待、アプリケーションプロキシ</td></tr>
+<tr><td class="id">EID</td><td>Entra ユーザー・グループ・ロール</td><td class="num">25</td><td>動的グループ 15,000、グループクレーム 150／200、CA 評価 4,096、カスタムロール 100、管理単位</td></tr>
+<tr><td class="id">EAU</td><td>Entra 認証・パスワード・MFA</td><td class="num">32</td><td>クラウドパスワードポリシー、スマートロックアウト 10 回／60 秒、TAP の既定値と範囲、認証方法の可否、MFA 必須化の日付</td></tr>
+<tr><td class="id">ECA</td><td>条件付きアクセス・トークン</td><td class="num">20</td><td>CA ポリシー 240、アクセストークン 60〜90 分、CAE 24〜28 時間、更新トークン 90 日、サインイン頻度</td></tr>
+<tr><td class="id">EAP</td><td>アプリ・Microsoft Graph</td><td class="num">18</td><td>リソースユニット 3,500／5,000／8,000、書き込み上限、要求コストと修正子、スロットリングヘッダー</td></tr>
+<tr><td class="id">EGV</td><td>ガバナンス・PIM・ログ</td><td class="num">24</td><td>PIM 1〜24 時間、通知 1,000 件、ログ保持 7／30／90 日、リスク検出 19＋10 種、学習期間</td></tr>
+<tr><td class="id">EHY</td><td>ハイブリッド同期</td><td class="num">37</td><td>同期 30 分／PHS 2 分、PBKDF2 1,000 回、トポロジ制約、サイジング表、必須アップグレード 2026-09-30</td></tr>
+<tr><td class="id">EDS</td><td>Entra Domain Services</td><td class="num">12</td><td>SKU 別オブジェクト数・認証量・バックアップ頻度、RPO／RTO、LDAP 書き込みの制約</td></tr>
+<tr><td class="id">ELC</td><td>ライセンス・価格</td><td class="num">17</td><td>P1 $7／P2 $10／Suite $12／Governance $7、機能別のライセンス境界、失効時の挙動</td></tr>
+<tr><td class="id">ADF</td><td>AD フォレスト・機能レベル</td><td class="num">20</td><td>機能レベル 3 世代、objectVersion、32k ページの前提と不可逆性、ドメイン／DC 数の推奨上限</td></tr>
+<tr><td class="id">ADO</td><td>AD オブジェクト・命名・上限</td><td class="num">22</td><td>DNT 21.4 億、RID、グループ所属 1,015、ACL 1,820、非リンク属性 1,300、名前長</td></tr>
+<tr><td class="id">ADR</td><td>AD レプリケーション・サイト</td><td class="num">16</td><td>通知 15 秒／3 秒、サイトリンク コスト 100・間隔 180 分、KCC、GC、RODC</td></tr>
+<tr><td class="id">ADA</td><td>AD 認証・Kerberos・暗号</td><td class="num">22</td><td>TGT 10 時間／更新 7 日／サービス 600 分／スキュー 5 分、MaxTokenSize 48,000、Windows Server 2025 の既定変更</td></tr>
+<tr><td class="id">ADL</td><td>LDAP ポリシー・ポート</td><td class="num">22</td><td>MaxPageSize 1,000、MaxQueryDuration 120 秒、MaxValRange 1,500 ほか 12 項目、AD 関連ポート</td></tr>
+<tr><td class="id">ADP</td><td>GPO・パスワードポリシー・LAPS</td><td class="num">16</td><td>GPO 更新 90＋30 分／DC 5 分、GPO 999、既定ドメインポリシー、Windows LAPS</td></tr>
+<tr><td class="id">ADS</td><td>サービスアカウント</td><td class="num">12</td><td>sMSA／gMSA／dMSA の違い、dMSA 移行の 14／28 日待機、引き継がれる属性</td></tr>
+<tr><td class="id">ADM</td><td>AD 運用・復旧</td><td class="num">14</td><td>FSMO、ガベージコレクション 12 時間、tombstone 180 日、デフラグ、AD ごみ箱</td></tr>
+</tbody>
+</table>
+
+<h2>本文書一式の使い方</h2>
+<ol>
+  <li><strong>設計フェーズ</strong>：第I編で対象領域の構造と制約の背景を把握し、第II編で設計値を確定する。</li>
+  <li><strong>レビューフェーズ</strong>：第II編のパラメータ ID を設計書の根拠欄に記載し、別冊の URL で一次情報まで遡れる状態にする。</li>
+  <li><strong>運用フェーズ</strong>：別冊 3 章の手順で四半期ごとに出典の更新日を確認し、差分があれば第II編を改訂する。</li>
+</ol>
+
+<div class="warn">
+<p><strong>設計・運用でとくに注意すべき 8 点</strong></p>
+<ol style="margin-bottom:0">
+  <li><strong>Entra Connect Sync は 2026-09-30 までに 2.5.79.0 以上へ</strong>。未満のバージョンは同期サービスが停止する（<code>EHY-034</code>）。本書作成時点で期限まで 11 日。</li>
+  <li><strong>Windows Server 2025 の 32k ページ有効化は不可逆</strong>で、8k ページのバックアップが使えなくなる。インプレースアップグレードした DC は 32k 対応にならない（<code>ADF-017</code>〜<code>ADF-019</code>）。</li>
+  <li><strong>Windows Server 2025 は DC の OS 更新だけで既定動作が変わる</strong>。LDAP シール既定化、機密属性の暗号化必須、レガシー SAM RPC のブロック、TGT の RC4 発行停止（<code>ADA-010</code>〜<code>ADA-017</code>）。</li>
+  <li><strong>更新トークン／セッショントークンの有効期間は構成できない</strong>（2021-01-30 に廃止）。再認証は条件付きアクセスのサインイン頻度で制御する（<code>ECA-008</code>〜<code>ECA-013</code>）。</li>
+  <li><strong>入れ子グループはアプリロール割り当てとグループベースライセンスで機能しない</strong>。ライセンス配布を入れ子で設計すると必ず破綻する（<code>EID-016</code>）。</li>
+  <li><strong>Entra Connect は 1 テナント 1 同期サーバー</strong>（ステージングを除く）。書き戻しも 1 テナントのみ（パスワード書き戻しは例外）（<code>EHY-018</code>／<code>EHY-020</code>）。</li>
+  <li><strong>MFA 必須化フェーズ 2 は 2025-10-01 開始済み</strong>。ユーザー ID で動く自動化はワークロード ID へ移行する。延期の最終期限は 2026-07-01（<code>EAU-031</code>／<code>EAU-032</code>）。</li>
+  <li><strong>tombstone lifetime より古い AD バックアップは復元に使えない</strong>。TSL の既定はフォレストの作成経路に依存するため、明示的に設定する（<code>ADM-004</code>〜<code>ADM-007</code>）。</li>
+</ol>
+</div>
+
+<h2>ファイル構成</h2>
+<table class="tbl">
+<thead><tr><th style="width:280px">ファイル</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>index.html</code></td><td>本ページ（表紙・文書構成・使い方）</td></tr>
+<tr><td><code>01_technical_spec.html</code></td><td>第I編 技術仕様書（全 20 章）</td></tr>
+<tr><td><code>02_parameter_sheet.html</code></td><td>第II編 パラメータシート（17 区分・355 行、フィルタ機能付き）</td></tr>
+<tr><td><code>03_source_list.html</code></td><td>別冊 出典一覧表（47 件）</td></tr>
+<tr><td><code>assets/style.css</code></td><td>共通スタイル（印刷レイアウト対応）</td></tr>
+</tbody>
+</table>
+<p>各ファイルはブラウザーの印刷機能で PDF 化できるよう、印刷用スタイル（ヘッダー固定の解除、行分割の抑制）を適用している。</p>
+
+<footer>
+<p>Microsoft Entra ID / Active Directory 技術仕様書・パラメータシート一式 v1.0／作成日 2026-09-19。<br>
+記載内容はすべて Microsoft 公式ドキュメント（参照日 2026-09-19）に基づく。数値は変更される可能性があるため、適用前に別冊の URL で最新の記載を確認すること。公式の記載を確認できなかった値は <span class="tag dt">未確認</span> として明示している。</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第I編 技術仕様書 — Microsoft Entra ID / Active Directory</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html">表紙・構成</a>
+  <a href="01_technical_spec.html" class="current">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">DOCUMENT I / TECHNICAL SPECIFICATION</p>
+  <h1>Microsoft Entra ID / Active Directory<br>技術仕様書</h1>
+  <table>
+    <tr><th>文書番号</th><td>EAD-SPEC-2026-01（v1.0）</td></tr>
+    <tr><th>作成日</th><td>2026-09-19</td></tr>
+    <tr><th>対象</th><td>Active Directory Domain Services（Windows Server 2025 まで）／Microsoft Entra ID（旧 Azure AD）／ハイブリッド ID（Entra Connect Sync・Cloud Sync）／Microsoft Entra Domain Services</td></tr>
+    <tr><th>対応文書</th><td>第II編 パラメータシート（EAD-PARAM-2026-01）／別冊 出典一覧表（EAD-SRC-2026-01）</td></tr>
+    <tr><th>出典方針</th><td>Microsoft 公式ドキュメント（Microsoft Learn・Microsoft 公式価格ページ）のみ。参照日はすべて 2026-09-19。</td></tr>
+  </table>
+</div>
+
+<div class="toc">
+<h2>目次</h2>
+<ol>
+  <li><a href="#c1">本書の位置づけと読み方</a></li>
+  <li><a href="#c2">全体アーキテクチャ ― 2 つのディレクトリの関係</a></li>
+  <li><a href="#c3">AD DS 論理構造（フォレスト・ドメイン・機能レベル・スキーマ）</a></li>
+  <li><a href="#c4">AD DS 物理構造（DC・サイト・レプリケーション）</a></li>
+  <li><a href="#c5">AD DS データストア（ESE・NTDS.dit・スケール限界）</a></li>
+  <li><a href="#c6">AD DS 認証と通信（Kerberos・NTLM・LDAP）</a></li>
+  <li><a href="#c7">AD DS ポリシー（GPO・パスワード・ロックアウト・LAPS）</a></li>
+  <li><a href="#c8">AD DS アカウントとサービスアカウント（sMSA・gMSA・dMSA）</a></li>
+  <li><a href="#c9">AD DS 運用（FSMO・ごみ箱・tombstone・ポート）</a></li>
+  <li><a href="#c10">Windows Server 2025 における AD DS の変更点</a></li>
+  <li><a href="#c11">Microsoft Entra ID のアーキテクチャとテナント制限</a></li>
+  <li><a href="#c12">Entra ID の認証（認証方法・MFA・パスワード保護）</a></li>
+  <li><a href="#c13">条件付きアクセス・セッション・トークン</a></li>
+  <li><a href="#c14">ロール・管理単位・ID ガバナンス（PIM 含む）</a></li>
+  <li><a href="#c15">監視・ログ・ID Protection</a></li>
+  <li><a href="#c16">ハイブリッド ID（Connect Sync・Cloud Sync・PHS・トポロジ）</a></li>
+  <li><a href="#c17">Microsoft Entra Domain Services と AD 最小化</a></li>
+  <li><a href="#c18">ライセンスとコスト構造</a></li>
+  <li><a href="#c19">時間軸で管理すべき確定事項（2025〜2027）</a></li>
+  <li><a href="#c20">制約事項・未確認事項</a></li>
+</ol>
+</div>
+
+<h2 id="c1">第1章　本書の位置づけと読み方</h2>
+
+<h3>1.1 目的</h3>
+<p>本書は、オンプレミスの Active Directory Domain Services（以下 AD DS）と、クラウドの Microsoft Entra ID（旧 Azure Active Directory）の仕様を、設計・構築・運用の判断に使える粒度で整理した技術仕様書である。第II編のパラメータシートが「値」を、本書が「その値が何を意味し、設計上どこに効くか」を担当する。章末に対応するパラメータ区分 ID を示すので、設計書の根拠欄にはパラメータ ID を記載し、別冊の URL で一次情報まで遡れる状態を保つ想定である。</p>
+
+<h3>1.2 記載の原則</h3>
+<ul>
+  <li>数値はすべて Microsoft 公式ドキュメントに記載された値を採用し、出典 ID（<code>S-01</code> 形式）を第II編に記す。</li>
+  <li>公式ドキュメントに記載を確認できなかった値は、本文または第II編で <span class="tag dt">未確認</span> と明示する。推定値を既定値として記載しない。</li>
+  <li>「既定値」と「変更可能範囲」を区別する。変更できない値には <span class="tag dt">変更不可</span> を付す。</li>
+  <li>製品名は 2026-09 時点の名称（Microsoft Entra ID / Microsoft Entra Connect Sync など）に統一する。旧名称は初出時のみ併記する。</li>
+</ul>
+
+<h3>1.3 対象外</h3>
+<p>Active Directory Certificate Services（AD CS）、Active Directory Federation Services（AD FS）、Active Directory Lightweight Directory Services（AD LDS）、Active Directory Rights Management Services（AD RMS）は、AD DS との関係が生じる範囲（AD FS のフェデレーション、AD LDS の 32k ページ対応など）でのみ言及し、それぞれの詳細仕様は対象外とする。Microsoft Entra Internet Access / Private Access（Global Secure Access）、Microsoft Intune、Microsoft Defender for Identity も本書の対象外である。</p>
+
+<h2 id="c2">第2章　全体アーキテクチャ ― 2 つのディレクトリの関係</h2>
+
+<h3>2.1 設計思想の違い</h3>
+<p>AD DS と Entra ID は「同じ製品の新旧バージョン」ではなく、別のプロトコル体系・別の管理モデルを持つ 2 つのディレクトリである。両者の差を曖昧にしたまま設計すると、ハイブリッド構成で必ず破綻する。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:170px">観点</th><th>AD DS（オンプレミス）</th><th>Microsoft Entra ID（クラウド）</th></tr></thead>
+<tbody>
+<tr><td>構造</td><td>フォレスト＞ドメイン＞OU の階層。OU にポリシーを継承させる</td><td>フラット。階層は無く、グループと管理単位（AU）でスコープを作る</td></tr>
+<tr><td>主プロトコル</td><td>Kerberos、NTLM、LDAP（389/636）、SMB</td><td>OAuth 2.0 / OpenID Connect、SAML、WS-Federation、SCIM、Microsoft Graph（REST）</td></tr>
+<tr><td>照会方式</td><td>LDAP クエリ（ページング・管理限度あり）</td><td>Microsoft Graph（リソースユニット制のスロットリング）</td></tr>
+<tr><td>ポリシー適用</td><td>グループポリシー（GPO）を端末に配布</td><td>条件付きアクセス（認証時のゲート）。端末構成は Intune 等の別製品</td></tr>
+<tr><td>管理権限</td><td>Domain Admins などの特権グループ、OU 単位の委任</td><td>ロールベース（組み込み／カスタム）、AU スコープ、PIM による時間制限</td></tr>
+<tr><td>スキーマ</td><td>拡張可能（フォレスト全体・削除不可）</td><td>ディレクトリ拡張／カスタムセキュリティ属性のみ（スキーマ拡張という概念はない）</td></tr>
+<tr><td>境界</td><td>フォレストがセキュリティ境界</td><td>テナントが境界。クロステナントアクセス設定で相互運用</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 ハイブリッド構成の基本形</h3>
+<p>一般的な企業では、AD DS を権威（source of authority）とし、Entra Connect Sync または Entra Cloud Sync でオブジェクトを Entra ID へ同期する。認証方式はパスワードハッシュ同期（PHS）、パススルー認証（PTA）、フェデレーション（AD FS 等）の 3 つで、Microsoft はマネージド認証（PHS）を推奨している。同期はオブジェクト／属性が 30 分周期（Connect Sync の既定）、パスワードハッシュが 2 分周期という、<strong>2 つの独立したスケジュール</strong>で動く点が運用上の要点である（<code>EHY-001</code>／<code>EHY-005</code>）。</p>
+
+<div class="note">
+<p><strong>方向の非対称性</strong>：既定の同期は AD DS → Entra ID の一方向である。書き戻し（パスワード書き戻し、デバイス書き戻し、グループ書き戻し）は個別機能として有効化する必要があり、<strong>同一オブジェクトに対する書き戻しは 1 テナントでしか構成できない</strong>（パスワード書き戻しのみ例外）。複数テナント構成を検討する際の最初の制約になる（<code>EHY-012</code>）。</p>
+</div>
+
+<h3>2.3 本書での用語</h3>
+<ul>
+  <li><strong>オブジェクト</strong>：AD DS ではディレクトリエントリ、Entra ID では「Microsoft Entra リソース」。クォータ計算ではいずれも user / group / application / servicePrincipal などを合算する。</li>
+  <li><strong>機能レベル（Functional Level）</strong>：AD DS のフォレスト／ドメインが利用できる機能の世代。Entra ID に対応概念はない。</li>
+  <li><strong>テナント</strong>：Entra ID の組織単位。AD DS のフォレストに相当する「境界」だが、スキーマも信頼関係も持たない。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：ETN / ADF</p>
+
+<h2 id="c3">第3章　AD DS 論理構造（フォレスト・ドメイン・機能レベル・スキーマ）</h2>
+
+<h3>3.1 フォレスト・ドメイン・OU</h3>
+<p>フォレストはスキーマと構成パーティションを共有する最上位の境界であり、<strong>セキュリティ境界</strong>である。ドメインはレプリケーションとポリシーの単位であり、セキュリティ境界ではない（同一フォレスト内の Enterprise Admins は全ドメインに到達できる）。OU は委任とグループポリシー適用のための入れ物であり、認証境界ではない。</p>
+<p>設計上の推奨最大値は、フォレストあたりドメイン 1,200（Windows Server 2003 フォレスト機能レベル時）、ドメインあたりドメインコントローラー 1,200（SYSVOL の確実な復旧を担保するための推奨値）である（<code>ADF-010</code>／<code>ADF-011</code>）。</p>
+
+<h3>3.2 機能レベル</h3>
+<p>2026-09 時点で Microsoft が「現在サポートされている機能レベル」として提示しているのは <strong>Windows Server 2025 / Windows Server 2016 / Windows Server 2012 R2</strong> の 3 つだけである。Windows Server 2019 と 2022 には固有の機能レベルが存在せず、両者の最新機能レベルは 2016 である。Microsoft は 2019／2022 向けに機能レベルを後付けする予定はないと明記している。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:230px">DC の OS</th><th>2025 機能レベル</th><th>2016 機能レベル</th><th>2012 R2 機能レベル</th></tr></thead>
+<tbody>
+<tr><td>Windows Server 2025</td><td>対応</td><td>対応</td><td>非対応</td></tr>
+<tr><td>Windows Server 2022</td><td>非対応</td><td>対応</td><td>対応</td></tr>
+<tr><td>Windows Server 2019</td><td>非対応</td><td>対応</td><td>対応</td></tr>
+<tr><td>Windows Server 2016</td><td>非対応</td><td>対応</td><td>対応</td></tr>
+<tr><td>Windows Server 2012 R2</td><td>非対応</td><td>非対応</td><td>対応</td></tr>
+</tbody>
+</table>
+
+<p>ドメイン機能レベルはフォレスト機能レベルより高く設定できるが、低くはできない。Windows Server 2025 機能レベルは、無人インストールのパラメータでは <code>DomainLevel 10</code>／<code>ForestLevel 10</code> に対応し、<code>DsGetDcName</code> API では <code>DS_DIRECTORY_SERVICE_13_REQUIRED</code> フラグで 2025 DC を探索できる。</p>
+<p>2025 機能レベルで追加される固有機能は<strong>「Database 32k pages オプション機能」1 点</strong>であり、機能レベル自体は主に「サポート上の世代管理」として位置づけられている。一方、dMSA や LDAP 暗号化など Windows Server 2025 の新機能の多くは、機能レベルではなく DC の OS バージョンとスキーマ更新に依存する（第10章）。</p>
+
+<div class="warn">
+<p><strong>新規フォレストの前提が変わっている</strong>：Windows Server 2025 では、新規の AD フォレストおよび AD LDS 構成セットは <strong>機能レベル Windows Server 2016 以上</strong>であることが必須となった。レプリカ DC の昇格も、既存ドメイン／構成セットが 2016 以上で動作していることが条件である。</p>
+</div>
+
+<h3>3.3 スキーマとバージョン</h3>
+<p>スキーマはフォレスト全体で 1 つ、Schema Master が唯一の書き込み先で、<strong>定義は削除できない（無効化のみ）</strong>。スキーマの世代は <code>objectVersion</code> 属性で判別する。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:250px">Windows Server リリース</th><th style="width:130px">objectVersion</th><th>LDF ファイル／主な追加内容</th></tr></thead>
+<tbody>
+<tr><td>Windows Server 2025</td><td>89 / 90 / 91</td><td>Sch89.ldf（dMSA 用の属性・クラス）、Sch90.ldf（JetDB のページサイズ・レコードサイズ属性）、Sch91.ldf（セキュリティグループの拡張権限）。AD LDS 相当は MS-ADAM-Upgrade3.ldf</td></tr>
+<tr><td>Windows Server 2019（2022 も同値）</td><td>88</td><td>Sch88.ldf（<code>msDS-preferredDataLocation</code>：マルチジオ対応）</td></tr>
+<tr><td>Windows Server 2016</td><td>70〜87</td><td>デバイス管理・キー資格情報、DNS ゾーンスコープ、NTLM ポリシー、スマートカードのパスワード有効期限</td></tr>
+<tr><td>Windows Server 2012 R2</td><td>57〜69</td><td>デバイス登録・クラウド DRS、認証ポリシーとサイロ</td></tr>
+<tr><td>Windows Server 2012</td><td>48〜56</td><td>動的アクセス制御のクレーム・リソースプロパティ</td></tr>
+</tbody>
+</table>
+
+<p class="tag">対応パラメータ区分：ADF / ADO</p>
+
+<h2 id="c4">第4章　AD DS 物理構造（DC・サイト・レプリケーション）</h2>
+
+<h3>4.1 サイトとサイトリンク</h3>
+<p>サイトは「高速で信頼性の高いネットワークで接続された 1 つ以上のサブネット」を表す論理オブジェクトで、クライアントの DC 検出（DC Locator）とレプリケーショントポロジの最適化に使われる。サイト間の経路はサイトリンクで表現し、KCC（Knowledge Consistency Checker）がコストの合計が最小になる経路を選ぶ。</p>
+<ul>
+  <li>既定のサイトリンク <code>DEFAULTIPSITELINK</code> のコストは <strong>100</strong>、設定範囲は 1〜32,767。</li>
+  <li>レプリケーション間隔の既定は <strong>180 分</strong>、設定範囲は 15〜10,080 分（1 週間）。</li>
+  <li>サイトリンクは既定で推移的（Bridge all site links）。完全ルーティングされたネットワークではサイトリンクブリッジを作る必要はない。</li>
+  <li>SMTP によるサイト間レプリケーションは今後の AD DS でサポートされないと明記されており、SMTP コンテナーへのサイトリンク作成は非推奨である。</li>
+</ul>
+
+<h3>4.2 サイト内レプリケーション</h3>
+<p>サイト内では、書き込み可能 DC 間の接続が双方向リングとして構成され、大規模サイトでは遅延短縮のためのショートカット接続が追加される。変更通知のタイミングはレジストリ（<code>HKLM\System\CurrentControlSet\Services\NTDS\Parameters</code>）の 2 つの値が支配する。</p>
+<ul>
+  <li><strong>Replicator notify pause after modify (secs)</strong>：変更を書き込んでから最初の通知までの待ち時間。Windows Server 2003 以降の既定は <strong>15 秒</strong>。</li>
+  <li><strong>Replicator notify pause between DSAs (secs)</strong>：各パートナーへ通知する間隔。フォレスト機能レベル 2003 以上で既定 <strong>3 秒</strong>。</li>
+</ul>
+<p>つまりサイト内の変更は「約 15 秒後に最初のパートナーへ、以降 3 秒刻みで他のパートナーへ」伝播する。パスワード変更やアカウントロックアウトなど一部の変更は緊急レプリケーションとして PDC エミュレーターへ即時送信される。</p>
+
+<h3>4.3 グローバルカタログとユニバーサルグループ</h3>
+<p>グローバルカタログ（GC）サーバーは、自ドメインの完全な書き込み可能レプリカに加えて、フォレスト内の他ドメインの<strong>部分的・読み取り専用レプリカ</strong>（検索でよく使われる属性のサブセット）を保持する。GC を各サイトに置けない場合は「ユニバーサルグループメンバーシップキャッシュ」で代替でき、ログオンのたびに GC へ問い合わせる必要がなくなる。</p>
+
+<h3>4.4 KCC と障害時の動作</h3>
+<p>KCC はすべての DC で動作し、DC の追加・削除・移動、コスト／スケジュールの変更、DC の一時的な障害に応じてトポロジを動的に調整する。接続が機能していない場合は、他のレプリケーションパートナーへの一時的な接続を自動生成する。サイト内の全 DC が利用不可になった場合は、他サイトの DC との接続を自動生成する。</p>
+
+<h3>4.5 RODC</h3>
+<p>読み取り専用ドメインコントローラー（RODC）は支社向けの単方向レプリケーション構成で用いる。資格情報のキャッシュはパスワードレプリケーションポリシー（PRP）で制御し、<strong>既定では資格情報をキャッシュしない</strong>設計になっている <span class="tag dt">一次情報未取得</span>。なお Entra Connect Sync は RODC をサポートせず、書き込み可能 DC が必須である（<code>EHY-018</code>）。</p>
+
+<p class="tag">対応パラメータ区分：ADR</p>
+
+<h2 id="c5">第5章　AD DS データストア（ESE・NTDS.dit・スケール限界）</h2>
+
+<h3>5.1 ESE データベースと 8k／32k ページ</h3>
+<p>AD DS と AD LDS は Extensible Storage Engine（ESE）を使用する。Windows 2000 以来のページサイズは 8 KB で、これが AD の多くの上限（単一レコード 8 KB、多値属性の件数など）の根拠になっていた。Windows Server 2025 では 32 KB ページ形式が導入され、64 ビットの Long Value ID（LID）により多値属性が<strong>約 3,200 値</strong>（従来比 2.6 倍）まで保持できるようになった。</p>
+
+<div class="warn">
+<p><strong>32k ページの取り扱いで最も重要な 4 点</strong></p>
+<ol style="margin-bottom:0">
+  <li>新規インストールの Windows Server 2025 DC は 32k 対応 DB を持つが、既定では<strong>互換のため 8k ページシミュレーションモードで動作</strong>する。</li>
+  <li>インプレースアップグレード（機能更新）した DC は、<strong>従来の 8k ページ DB のまま</strong>であり、32k 対応にはならない。</li>
+  <li>32k ページ化は<strong>フォレスト全体の操作</strong>で、全 DC が Windows Server 2025 かつ 32k 対応 DB、機能レベル 2025、レプリケーションエラーが無いことが前提。</li>
+  <li>有効化後は <strong>8k ページシミュレーションモードに戻せない</strong>。有効化前に取得した 8k ページのバックアップメディアは、フォレスト全体の権限のある復元を行わない限り使用できなくなる。バックアップソフトの 32k 対応も事前検証が必要。</li>
+</ol>
+</div>
+
+<h3>5.2 スケール限界（8k ページ前提の従来値）</h3>
+<table class="tbl">
+<thead><tr><th style="width:280px">項目</th><th style="width:200px">上限</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>DC 1 台が生涯に作成できるオブジェクト</td><td>2,147,483,393</td><td>DNT（Distinguished Name Tag）の枯渇。全パーティション合計。枯渇時は新 DC をレプリケーションで追加（IFM では DNT を引き継ぐため不可）</td></tr>
+<tr><td>ドメインの SID（RID）数</td><td>2,147,483,647（Windows Server 2012 以降）／約 10.7 億（2008 R2 以前の 2<sup>30</sup>）</td><td>削除しても RID は再利用されない。残 10% で人工的な上限、残 1% で警告イベント 16656</td></tr>
+<tr><td>RID プールの割当単位</td><td>500</td><td>DC を降格すると未使用分は返却されない</td></tr>
+<tr><td>DACL／SACL のエントリ数</td><td>約 1,820 SID（ACL 64 KB）</td><td>ACE のサイズが可変なため概数</td></tr>
+<tr><td>セキュリティプリンシパルのグループ所属数</td><td>約 1,015</td><td>アクセストークンのサイズ制限。入れ子の有無に依存しない</td></tr>
+<tr><td>非リンク多値属性の値数</td><td>約 1,300（実運用では約 1,200 でエラー）</td><td>1 データベースページに収める必要があるため。AD 統合 DNS の同一名レコード等で顕在化</td></tr>
+<tr><td>1 トランザクションで扱える属性値の総サイズ</td><td>約 5 MB</td><td>旧 DFS ボリュームのメタデータ等で顕在化した制限</td></tr>
+<tr><td>グループのメンバー数</td><td>LVR 前は推奨 5,000／LVR 後は実質無制限</td><td>実運用 400 万件、Microsoft の検証で 5 億件</td></tr>
+<tr><td>1 LDAP トランザクションの操作数</td><td>5,000（推奨上限）</td><td>超過するとリソース制限・タイムアウトで全件ロールバック</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p><strong>LVR（リンク値レプリケーション）の落とし穴</strong>：フォレスト機能レベルを上げても、<strong>既存メンバーの格納方式は変わらない</strong>。LVR を効かせるには、機能レベル引き上げ後にメンバーを削除して追加し直す必要がある。</p>
+</div>
+
+<h3>5.3 名前長の制限</h3>
+<p>FQDN 64 文字、MAX_PATH 260 文字、NetBIOS 名 15 文字、DNS ホスト名 24 文字、OU 名 64 文字、displayName 256 文字、CN 64 文字、sAMAccountName はスキーマ上 256 文字だが後方互換のため実質 20 文字、LDAP simple bind の DN は 255 文字。これらは命名規則と OU 階層の深さに直結する（<code>ADO-006</code>〜<code>ADO-014</code>）。</p>
+
+<p class="tag">対応パラメータ区分：ADO / ADF</p>
+
+<h2 id="c6">第6章　AD DS 認証と通信（Kerberos・NTLM・LDAP）</h2>
+
+<h3>6.1 Kerberos ポリシー</h3>
+<p>Kerberos ポリシーは <code>コンピューターの構成\Windows の設定\セキュリティ設定\アカウント ポリシー\Kerberos ポリシー</code> に位置し、ドメイン単位で 1 組だけ有効になる。既定値は以下のとおりで、Microsoft は「ほとんどの環境で変更不要」としている。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:330px">設定</th><th style="width:130px">既定値</th><th>設定範囲</th></tr></thead>
+<tbody>
+<tr><td>ユーザー チケットの最大有効期間（TGT）</td><td>10 時間</td><td>時間単位で設定（0 は無期限）</td></tr>
+<tr><td>ユーザー チケットの更新の最大有効期間</td><td>7 日</td><td>日単位で設定</td></tr>
+<tr><td>サービス チケットの最大有効期間</td><td>600 分</td><td>10〜99,999 分、または 0（無期限）</td></tr>
+<tr><td>コンピューターの時計の同期の最大許容量</td><td>5 分</td><td>1〜99,999 分</td></tr>
+<tr><td>ユーザー ログオン制限の強制</td><td>有効</td><td>有効／無効</td></tr>
+</tbody>
+</table>
+
+<p>Kerberos チケット（PAC）のサイズは <code>MaxTokenSize</code> レジストリ値で制御し、Windows Server 2012 以降の既定は <strong>48,000 バイト</strong>、許容最大は 65,535 バイトだが、HTTP の Base64 エンコードを考慮して 48,000 を超える設定は推奨されない。グループ所属数が増えるとトークンが肥大化し、認証失敗として現れる。</p>
+
+<h3>6.2 Protected Users グループ</h3>
+<p>ドメイン機能レベル 2012 R2 以上で、Protected Users のメンバーは DC 側で次の制約を受ける：NTLM 認証の禁止、Kerberos 事前認証での DES/RC4 の禁止、制約付き／制約なし委任の対象外、<strong>TGT の初期有効期間 4 時間を超える更新の禁止</strong>。特権アカウントの保護に有効だが、サービスアカウントを入れると停止事故になるため適用範囲の設計が必要である。</p>
+
+<h3>6.3 LDAP の管理限度（LDAP ポリシー）</h3>
+<p>LDAP の負荷制御は <code>queryPolicy</code> オブジェクトで行い、既定のポリシーは <code>ntdsutil</code> の <code>LDAP policies</code> で参照できる。主な既定値は次のとおり。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:280px">ポリシー</th><th style="width:150px">既定値</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>MaxPageSize</td><td>1,000</td><td>1 回の検索結果で返すオブジェクト数。超える場合はページング制御が必須</td></tr>
+<tr><td>MaxQueryDuration</td><td>120 秒</td><td>1 検索に費やす最大時間。超過で <code>timeLimitExceeded</code>。Microsoft は増加を推奨していない</td></tr>
+<tr><td>MaxConnIdleTime</td><td>900 秒</td><td>アイドル接続を切断するまでの時間</td></tr>
+<tr><td>MaxConnections</td><td>5,000</td><td>同時 LDAP 接続数</td></tr>
+<tr><td>MaxDatagramRecv</td><td>4,096 バイト</td><td>処理するデータグラム要求の最大サイズ</td></tr>
+<tr><td>MaxNotificationPerConnection</td><td>5</td><td>1 接続あたりの未処理通知要求数</td></tr>
+<tr><td>MaxPoolThreads</td><td>4（CPU あたり）</td><td>ネットワーク I/O と LDAP 要求処理に使うスレッド数</td></tr>
+<tr><td>MaxResultSetSize</td><td>262,144 バイト</td><td>ページング検索の中間データ保持量</td></tr>
+<tr><td>MaxTempTableSize</td><td>10,000 レコード</td><td>超えるとインデックスを使わない非効率な走査になる</td></tr>
+<tr><td>MaxValRange</td><td>1,500（最小 30）</td><td>1 属性で返す値の数。超過分は範囲取得制御が必要</td></tr>
+<tr><td>InitRecvTimeout</td><td>120 秒</td><td>接続確立後、最初の要求を待つ時間</td></tr>
+<tr><td>MaxActiveQueries</td><td>20</td><td>Windows Server 2003 以降は<strong>適用されない</strong>（MaxPoolThreads との整合が取れないため）</td></tr>
+</tbody>
+</table>
+
+<p>既定ポリシーの値を変更した場合は再起動不要で反映されるが、<strong>新しいクエリポリシーを作成した場合は再起動が必要</strong>である。また <code>ntdsutil</code> は既定ポリシーの値しか表示しないため、カスタムポリシーを作ると可視性が落ちる。特定 DC／サイトにのみ緩和を適用する場合は、<code>CN=Query-Policies</code> 配下にポリシーを作成し、<code>NTDS Settings</code> または <code>NTDS Site Settings</code> の <code>queryPolicyObject</code> にリンクする。</p>
+
+<h3>6.4 LDAP クライアントの死活監視</h3>
+<p>Microsoft の LDAP クライアントは ICMP による生存確認を行う。<code>PingKeepAliveTimeout</code> 120 秒、<code>PingLimit</code> 4 回、<code>PingWaitTimeout</code> 2,000 ミリ秒が既定である。ICMP を遮断するネットワーク設計では、この挙動が接続断の原因になりうる。</p>
+
+<p class="tag">対応パラメータ区分：ADA / ADL</p>
+
+<h2 id="c7">第7章　AD DS ポリシー（GPO・パスワード・ロックアウト・LAPS）</h2>
+
+<h3>7.1 グループポリシーの適用タイミング</h3>
+<p>クライアントとメンバーサーバーは既定で <strong>90 分ごと＋0〜30 分のランダムオフセット</strong>（実際には 90〜120 分間隔）で GPO の変更を確認する。ドメインコントローラーは <strong>5 分ごと</strong>である。更新間隔の短縮はネットワーク負荷と DC の負荷を増やすため推奨されない。<br>
+1 ユーザーまたは 1 コンピューターに適用できる GPO は <strong>999 個</strong>が上限で、これはポリシー設定の総数ではなく GPO の処理数の上限である。</p>
+
+<h3>7.2 既定ドメインポリシーのアカウントポリシー</h3>
+<p>アカウントポリシー（パスワード・ロックアウト・Kerberos）はドメイン単位で 1 組のみ有効で、OU にリンクしても<strong>ドメインユーザーには効かない</strong>（そのコンピューターのローカルアカウントにのみ影響する）。ユーザー単位・グループ単位で差を付けるには、きめ細かいパスワードポリシー（FGPP／PSO）を使う。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:330px">設定</th><th style="width:190px">既定ドメインポリシーの既定値</th><th>設定範囲</th></tr></thead>
+<tbody>
+<tr><td>パスワードの有効期間（最長）</td><td>42 日</td><td>0〜999 日（0 は無期限）</td></tr>
+<tr><td>パスワードの長さ（最短）</td><td>7 文字</td><td>0〜14 文字（<strong>14 文字を超える設定はサポートされない</strong>）</td></tr>
+<tr><td>アカウントのロックアウトのしきい値</td><td>0（ロックアウトしない）</td><td>0〜999 回。セキュリティベースラインの推奨は 10</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p>Microsoft のセキュリティベースラインは<strong>パスワード有効期限ポリシーを含まない</strong>（現代的な緩和策に比べて効果が薄いため）。ただし Entra Password Protection や多要素認証を導入していない組織は、この設定を残すべきとされている。パスワード履歴（24 個）、パスワードの最短使用期間（1 日）、複雑さの要件（有効）は一般に既定値として知られているが、本書では一次情報を取得していないため <span class="tag dt">未確認</span> として扱う。</p>
+</div>
+
+<h3>7.3 Windows LAPS</h3>
+<p>Windows LAPS はローカル管理者アカウントのパスワードを自動生成し、AD または Entra ID に保管する機能で、OS に組み込まれている（旧 LAPS の別途インストールは不要）。</p>
+<ul>
+  <li>AD に保存する場合は <code>Update-LapsADSchema</code> によるスキーマ更新が必要（フォレストにつき 1 回）。Entra ID にのみ保存する場合はスキーマ更新は不要。</li>
+  <li>ドメイン機能レベルが 2016 未満だと<strong>パスワードの暗号化が使えず</strong>、平文（ACL 保護のみ）になる。DSRM アカウントの管理もできない。</li>
+  <li>DSRM アカウント管理は Windows Server 2019 以降の DC が必要。</li>
+  <li>パスワードの復号を許可するプリンシパル（<code>ADPasswordEncryptionPrincipal</code>）の既定は <strong>Domain Admins</strong>。パスワードの読み取り権限と復号権限は別物である。</li>
+  <li>ポリシーは <strong>1 時間ごと</strong>に処理される（<code>Invoke-LapsPolicyProcessing</code> で即時実行可）。</li>
+  <li>OU の拡張権限保持者は機密属性を読めるため、<code>Find-LapsADExtendedRights</code> で棚卸しする必要がある。</li>
+  <li>Windows Server 2025 では、イメージのロールバック検出用に <code>msLAPS-CurrentPasswordVersion</code> 属性が追加され、パスフレーズ生成にも対応した。</li>
+  <li>DC が全滅した障害時でも、マウントした AD バックアップ DB に対して <code>Get-LapsADPassword -Port -RecoveryMode</code> でパスワードを取得できる。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：ADP</p>
+
+<h2 id="c8">第8章　AD DS アカウントとサービスアカウント（sMSA・gMSA・dMSA）</h2>
+
+<h3>8.1 3 種類のマネージドサービスアカウント</h3>
+<table class="tbl">
+<thead><tr><th style="width:190px">種別</th><th>特徴</th><th>主な制約</th></tr></thead>
+<tbody>
+<tr><td>sMSA（スタンドアロン）</td><td>1 台のサーバーに紐づく。パスワードは自動管理</td><td>複数サーバーで共有できない</td></tr>
+<tr><td>gMSA（グループ管理）</td><td>複数サーバーで共有可能。KDS ルートキーから DC がパスワードを算出</td><td>パスワードはマシンに束縛されず、権限があれば取得できる。パスワード更新間隔（<code>msDS-ManagedPasswordInterval</code>）の既定は 30 日 <span class="tag dt">一次情報未取得</span></td></tr>
+<tr><td>dMSA（委任管理・Windows Server 2025）</td><td>既存サービスアカウントからの移行を前提とした新形式。完全にランダム化された鍵をマシン ID に束縛し、Credential Guard と組み合わせて資格情報の窃取（Kerberoasting）を防ぐ。シークレットは DC 以外から取得できない</td><td>MSA／gMSA からの移行は不可。移行後は旧アカウントが無効化される</td></tr>
+</tbody>
+</table>
+
+<h3>8.2 dMSA 移行の実務要点</h3>
+<ul>
+  <li>移行は <code>Start-ADServiceAccountMigration</code> → <code>Complete-ADServiceAccountMigration</code> の 2 段階。<code>msDS-DelegatedMSAState</code> が 1（開始）→ 2（完了）に遷移する。</li>
+  <li>セキュリティ記述子を変更してから完了までは<strong>チケット有効期間の 2 倍（14 日）以上待機</strong>し、開始状態のまま<strong>4 倍（28 日）維持することが推奨</strong>されている。DC がパーティション分断している場合やレプリケーション障害時は移行を遅らせる。</li>
+  <li><code>groupMSAMembership</code> はチケット更新（既定 10 時間）ごとに更新されるため、レプリケーション遅延が 10 時間を超えるサイトではグループメンバーシップが失われうる。</li>
+  <li>移行には書き込み可能 DC（RWDC）へのアクセスが必要。</li>
+  <li>旧アカウントが制約なし委任を使っていた場合、移行完了後に委任は動作しなくなる（Credential Guard で保護された dMSA でも同様）。</li>
+  <li>サービスアカウントを使う<strong>すべてのマシンが dMSA に対応している必要がある</strong>。非対応マシンは、旧アカウント無効化と同時に認証に失敗する。</li>
+  <li>混在ドメイン環境では、GPO <code>コンピューターの構成\管理用テンプレート\システム\Kerberos\委任されたマネージド サービス アカウントのログオンを有効にする</code> で「レルム」を指定し、旧世代の子ドメインとの認証経路を明示する。</li>
+</ul>
+
+<h3>8.3 コンピューターアカウント</h3>
+<p>ドメイン参加可能台数を制御する <code>ms-DS-MachineAccountQuota</code> の既定値は 10 とされる <span class="tag dt">一次情報未取得</span>。これは「同時に所有できるコンピューターアカウント数」であり、削除すれば再作成できる。Windows Server 2025 では、コンピューターアカウントの既定パスワードがランダム生成に変更され、「アカウント名と同じパスワード」を設定する操作が DC 側でブロックされるようになった（GPO <code>ドメイン コントローラー: 既定のマシン アカウント パスワードの設定を拒否する</code> で制御）。ADAC／ADUC からの Windows 2000 以前のアカウント作成もできなくなっている。</p>
+
+<p class="tag">対応パラメータ区分：ADS / ADO</p>
+
+<h2 id="c9">第9章　AD DS 運用（FSMO・ごみ箱・tombstone・ポート）</h2>
+
+<h3>9.1 FSMO（操作マスター）</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">役割</th><th style="width:110px">スコープ</th><th>責務</th></tr></thead>
+<tbody>
+<tr><td>スキーママスター</td><td>フォレスト</td><td>スキーマ変更の唯一の書き込み先</td></tr>
+<tr><td>ドメイン名前付けマスター</td><td>フォレスト</td><td>ドメイン／ディレクトリパーティション（DNS アプリケーションパーティション含む）の追加・削除</td></tr>
+<tr><td>RID マスター</td><td>ドメイン</td><td>グローバル RID プールの管理と各 DC へのプール割当</td></tr>
+<tr><td>PDC エミュレーター</td><td>ドメイン</td><td>パスワード更新の集約、時刻同期の基準、ロックアウト処理</td></tr>
+<tr><td>インフラストラクチャマスター</td><td>ドメイン</td><td>他ドメインのセキュリティプリンシパル参照の維持</td></tr>
+</tbody>
+</table>
+
+<h3>9.2 削除・ガベージコレクション・ごみ箱</h3>
+<ul>
+  <li>削除されたオブジェクトは即座に消えず、tombstone として保持され、レプリケートされる。</li>
+  <li>ガベージコレクションは<strong>各 DC で独立に既定 12 時間ごと</strong>に実行（<code>garbageCollPeriod</code>、範囲 1〜168 時間）。tombstone の物理削除、不要ログの削除、オンラインデフラグを行う。</li>
+  <li>オンラインデフラグは <strong>Ntds.dit のファイルサイズを縮小しない</strong>。縮小するには DC をオフラインにして <code>ntdsutil</code> でオフラインデフラグを行う。</li>
+  <li>tombstoneLifetime（TSL）の既定は、Windows Server 2003 SP1 以降に作成されたフォレストで <strong>180 日</strong>、それ以前は 60 日。フォレストの「出自」とアップグレード経路に依存するため、明示的に設定することが推奨されている。</li>
+  <li>TSL の最小値は 2 日で、かつ<strong>ガベージコレクション間隔の 3 倍以上</strong>でなければならない（GC 20 時間なら TSL は 3 日以上）。</li>
+  <li>不正値を設定すると最小値ではなく<strong>既定値（60 または 180 日）に戻り</strong>、同時にガベージコレクション間隔も 12 時間に戻される。</li>
+  <li>TSL より古いバックアップは復元に使用できない。バックアップ保持設計は TSL に従属する。</li>
+  <li>AD ごみ箱（Recycle Bin）を有効にすると、<code>msDS-deletedObjectLifetime</code> の期間内は属性を保ったまま復元できる。有効化は不可逆である。</li>
+</ul>
+
+<h3>9.3 ポート要件</h3>
+<table class="tbl">
+<thead><tr><th style="width:330px">サービス</th><th style="width:230px">プロトコル／ポート</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td>LDAP</td><td>TCP/UDP 389</td><td>Kerberos の署名・封印で保護</td></tr>
+<tr><td>LDAP over SSL/TLS</td><td>TCP 636</td><td>証明書が必要</td></tr>
+<tr><td>グローバルカタログ</td><td>TCP 3268 / 3269（SSL）</td><td>フォレスト横断の検索</td></tr>
+<tr><td>Kerberos</td><td>TCP/UDP 88</td><td>認証</td></tr>
+<tr><td>DNS</td><td>TCP/UDP 53</td><td>DC Locator に必須</td></tr>
+<tr><td>SMB</td><td>TCP 445</td><td>SYSVOL／NETLOGON、パスワード書き戻し等</td></tr>
+<tr><td>RPC エンドポイントマッパー</td><td>TCP 135</td><td>レプリケーション・各種管理</td></tr>
+<tr><td>RPC 動的ポート</td><td>TCP 49152–65535</td><td>Windows Server 2008 以降。旧 OS 混在時は 1025–5000 も必要</td></tr>
+<tr><td>Active Directory Web Services</td><td>TCP 9389</td><td>AD PowerShell／ADAC</td></tr>
+<tr><td>WinRM</td><td>TCP 5985</td><td>リモート管理</td></tr>
+</tbody>
+</table>
+
+<p class="tag">対応パラメータ区分：ADM / ADL / ADR</p>
+
+<h2 id="c10">第10章　Windows Server 2025 における AD DS の変更点</h2>
+
+<p>Windows Server 2025 は 2016 以来で最も大きい AD DS の更新である。以下は Microsoft が「新機能」として列挙している項目の要約で、いずれも既存環境への影響を伴う。</p>
+
+<h3>10.1 スケール・パフォーマンス</h3>
+<ul>
+  <li><strong>32k データベースページ</strong>（機能レベル 2025 が前提、不可逆）。多値属性は約 3,200 値まで。</li>
+  <li><strong>NUMA 対応</strong>：従来はプロセッサグループ 0 の CPU しか使わなかったが、全グループを使用できるようになり、<strong>64 コアを超えてスケール</strong>する。</li>
+  <li><strong>パフォーマンスカウンター</strong>：DC Locator、LSA Lookups（<code>LsaLookupNames</code>／<code>LsaLookupSids</code>）、LDAP クライアント（Windows Server 2022 以降は KB5029250 で提供）。</li>
+  <li><strong>レプリケーション優先度</strong>：特定パートナー・特定の名前付けコンテキストについて、システムが計算した優先度を管理者が引き上げられる。</li>
+</ul>
+
+<h3>10.2 セキュリティ（既定動作の変更を含む）</h3>
+<ul>
+  <li><strong>LDAP のシール（署名・暗号化）が既定</strong>：新規 AD 展開では SASL バインド後のすべての LDAP クライアント通信でシールを要求する。</li>
+  <li><strong>LDAP が TLS 1.3 に対応</strong>（最新の SCHANNEL 実装）。</li>
+  <li><strong>機密属性は暗号化された接続でのみ</strong>追加・検索・変更が可能。</li>
+  <li><strong>Kerberos：TGT の RC4 発行を停止</strong>（RC4-HMAC(NT) など）。</li>
+  <li><strong>Kerberos：レジストリ <code>SupportedEncryptionTypes</code> を参照しなくなった</strong>。グループポリシーで設定する。</li>
+  <li><strong>PKINIT の暗号アジリティ</strong>：ハードコードされたアルゴリズムを廃し、対応アルゴリズムを拡張。</li>
+  <li><strong>レガシー SAM RPC パスワード変更のブロック</strong>：<code>SamrChangePasswordUser</code>／<code>SamrOemChangePasswordUser2</code>／<code>SamrUnicodeChangePasswordUser2</code> をリモート呼び出し時に既定でブロック。AES を使う <code>SamrUnicodeChangePasswordUser4</code> のみ受け付ける。Protected Users のメンバーとメンバーサーバーのローカルアカウントは、<code>SamrUnicodeChangePasswordUser4</code> を含めすべてブロックされる。</li>
+  <li><strong>既定マシンアカウントパスワードのランダム化</strong>と、アカウント名と同一パスワードの設定拒否。</li>
+  <li><strong>LM ハッシュ関連 GPO の削除</strong>（「次回のパスワード変更時に LAN Manager のハッシュ値を保存しない」は存在しなくなった）。</li>
+  <li><strong>名前／SID 解決の改善</strong>：マシンアカウント間の転送に Netlogon セキュアチャネルではなく Kerberos と DC Locator を使用（フォールバックは可能）。</li>
+  <li><strong>チャネルバインディング監査</strong>：イベント 3074／3075 を有効化可能（Windows Server 2022 以降も KB4520412 で利用可）。</li>
+</ul>
+
+<h3>10.3 運用・管理</h3>
+<ul>
+  <li><strong>dMSA</strong>（第8章）。</li>
+  <li><strong>オブジェクト修復</strong>：<code>SamAccountType</code>／<code>ObjectCategory</code> の欠損修復、<code>LastLogonTimeStamp</code> のリセットを RootDSE の <code>fixupObjectState</code> 操作で実施可能（Enterprise Admins）。</li>
+  <li><strong>DC 検出アルゴリズムの改善</strong>：NetBIOS 形式の短いドメイン名から DNS 形式への対応を改善。WINS とリモートメールスロットは非推奨とされ、DC 検出でメールスロットは使われない。</li>
+  <li><strong>Windows LAPS の強化</strong>（第7章）。</li>
+</ul>
+
+<div class="warn">
+<p><strong>移行時に最も事故が起きやすい 3 点</strong>：(1) インプレースアップグレードした DC は 32k ページにならない、(2) LDAP シール既定化・機密属性の暗号化必須・レガシー SAM RPC ブロックにより、古いアプライアンスやアプリケーションの LDAP 参照／パスワード変更が失敗しうる、(3) RC4 による TGT 発行停止で、AES を有効にしていないサービスアカウント・信頼関係が影響を受ける。いずれも <strong>DC の OS 更新だけで発現し、機能レベルの引き上げを待たない</strong>。</p>
+</div>
+
+<p class="tag">対応パラメータ区分：ADF / ADA / ADS</p>
+
+<h2 id="c11">第11章　Microsoft Entra ID のアーキテクチャとテナント制限</h2>
+
+<h3>11.1 テナントとオブジェクトのクォータ</h3>
+<p>Entra ID は階層を持たないフラットなディレクトリで、テナントが唯一の境界である。リソース（オブジェクト）数には明確なクォータがあり、超過時は作成が失敗する。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:330px">項目</th><th style="width:200px">値</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td>新規テナント作成後 2 日間の一時クォータ</td><td>600 オブジェクト</td><td>自動適用・自動解除。既存テナントには影響しない</td></tr>
+<tr><td>既定クォータ（検証済みドメインなし）</td><td>50,000</td><td>セルフサービスサインアップ組織は、管理者による引き取り後も 50,000 のまま</td></tr>
+<tr><td>既定クォータ（検証済みドメインあり）</td><td>300,000</td><td>これを超えるには Microsoft サポートへの依頼が必要</td></tr>
+<tr><td>価格ページ上の階層限度</td><td>500,000</td><td>上記サービスクォータとは別概念。500,000 を超える場合はライセンス（Microsoft 365 / Entra ID P1・P2 / EMS）が必要</td></tr>
+<tr><td>非管理者ユーザーが作成できるリソース</td><td>250</td><td>削除済み（復元可能な 30 日以内）も計上。復元不可になった後も 30 日間は 1/4 として計上</td></tr>
+<tr><td>1 ユーザーが所属できるテナント数</td><td>500（メンバー／ゲスト合計）</td><td>—</td></tr>
+<tr><td>1 ユーザーが作成できるテナント数</td><td>200</td><td>—</td></tr>
+<tr><td>ライセンスベースのサブスクリプション数</td><td>300 / テナント</td><td>—</td></tr>
+<tr><td>管理ドメイン名</td><td>5,000</td><td>フェデレーション構成時は 300 を強く推奨、上限 2,500</td></tr>
+</tbody>
+</table>
+
+<h3>11.2 スキーマ拡張の制約</h3>
+<p>Entra ID には AD DS のようなスキーマ拡張はなく、ディレクトリ拡張（スキーマ拡張属性）に次の制限がある。文字列型 256 文字、バイナリ型 256 バイト、1 リソースあたり<strong>すべての型・すべてのアプリを通じて 100 個まで</strong>。拡張できるのは User / Group / TenantDetail / Device / Application / ServicePrincipal のみ。DateTime 型は「等価」演算子のみサポートし、大小比較はできない。</p>
+
+<h3>11.3 グループとメンバーシップの限界</h3>
+<p>グループは Entra ID の中心的なスコープ手段だが、<strong>用途によって「効く上限」が違う</strong>点が設計上の最大の注意点である。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:360px">シナリオ</th><th style="width:130px">上限</th><th>超過時の挙動</th></tr></thead>
+<tbody>
+<tr><td>動的グループ＋動的管理単位の合計</td><td>15,000</td><td>作成不可（エンタイトルメント管理の自動割当ポリシー由来も計上）</td></tr>
+<tr><td>ロール割り当て可能グループ</td><td>500</td><td>作成不可</td></tr>
+<tr><td>グループの所有者</td><td>100</td><td>—</td></tr>
+<tr><td>直接＋入れ子のグループ所属</td><td>2,048 超でアクセスがブロックされる可能性</td><td>Microsoft が明記する閾値</td></tr>
+<tr><td>SharePoint Online のセキュリティグループ</td><td>2,047</td><td>認証・検索結果が予測不能になる</td></tr>
+<tr><td>SAML トークンのグループクレーム</td><td>150</td><td>グループクレームが省略され overage クレームになる</td></tr>
+<tr><td>JWT／OIDC トークンのグループクレーム</td><td>200</td><td>同上</td></tr>
+<tr><td>グループクレームのフィルタリング</td><td>1,000 グループ以下のユーザーのみ</td><td>超過するとフィルタが適用されず overage</td></tr>
+<tr><td>条件付きアクセスの評価</td><td>4,096</td><td>ポリシーの適用に失敗する可能性</td></tr>
+<tr><td>Entra Kerberos のトークン内グループ</td><td>1,010</td><td>—</td></tr>
+<tr><td>Entra Connect で同期できるグループメンバー数</td><td>250,000</td><td>Connect v2.0 以降の V2 エンドポイント既定</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<p><strong>入れ子グループが効かないシナリオ</strong>：アプリロール割り当て（アクセス・プロビジョニングとも）、グループベースライセンス、Microsoft 365 グループでは<strong>入れ子のメンバーは対象にならない</strong>。一方、グループクレーム、条件付きアクセス、SSPR のスコープ、デバイス登録の制限では入れ子が機能する。ライセンス配布を入れ子グループで設計すると必ず事故になる。</p>
+</div>
+
+<h3>11.4 Microsoft Graph のスロットリング</h3>
+<p>Entra ID（Identity and Access）の Graph API は<strong>リソースユニット制のトークンバケット</strong>で制御される。上限はテナント規模で変わる。</p>
+<ul>
+  <li>小規模（50 ユーザー未満）：3,500 リソースユニット／10 秒、中規模（50〜500）：5,000、大規模（500 超）：8,000（いずれもアプリ＋テナントの組み合わせ単位）。</li>
+  <li>書き込み：アプリ＋テナントで 3,000 要求／2 分 30 秒、アプリ単位 35,000 要求／5 分、テナント単位 18,000 要求／5 分。</li>
+  <li><code>applications</code> への POST/PATCH/DELETE は別枠で、<code>AzureADMyOrg</code>／<code>AzureADMultipleOrgs</code> は 70,000 要求／5 分、個人 Microsoft アカウント対応アプリは 60 要求／分。</li>
+  <li>要求コストは基本 1 だが、<code>GET /applications</code> は 2、<code>GET /groups/{id}/members</code> は 3、<code>GET /groups/{id}/transitiveMembers</code> は 5、<code>POST /directoryObjects/getByIds</code> は 5、<code>POST isMemberOf</code> は 4、<code>GET /subscribedSkus</code> は 3。</li>
+  <li><code>$select</code> と <code>$top&lt;20</code> はコストを 1 減らし、<code>$expand</code> は 1 増やす。B2C テナントでのユーザー作成は 4 増える。</li>
+  <li>応答ヘッダー <code>x-ms-resource-unit</code>／<code>x-ms-throttle-limit-percentage</code> で消費量を監視でき、<code>x-ms-throttle-priority</code>（low/normal/high）でスロットリング順を制御できる（上限自体は変わらない）。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：ETN / EID / EAP</p>
+
+<h2 id="c12">第12章　Entra ID の認証（認証方法・MFA・パスワード保護）</h2>
+
+<h3>12.1 認証方法の一覧</h3>
+<table class="tbl">
+<thead><tr><th style="width:300px">方法</th><th style="width:110px">1 要素目</th><th style="width:130px">2 要素目</th><th>SSPR／アカウント回復</th></tr></thead>
+<tbody>
+<tr><td>パスワード</td><td>可</td><td>不可</td><td>不可</td></tr>
+<tr><td>パスキー（FIDO2）／同期パスキー</td><td>可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>Microsoft Authenticator（パスキー）</td><td>可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>Microsoft Authenticator（パスワードレス）</td><td>可</td><td>不可</td><td>不可</td></tr>
+<tr><td>Microsoft Authenticator（プッシュ通知）</td><td>不可</td><td>MFA</td><td>SSPR</td></tr>
+<tr><td>Authenticator Lite</td><td>不可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>証明書ベース認証（CBA）</td><td>可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>Windows Hello for Business</td><td>可</td><td>MFA（パスキー登録時）</td><td>不可</td></tr>
+<tr><td>Platform Credential for macOS</td><td>可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>一時アクセスパス（TAP）</td><td>可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>SMS サインイン／音声通話</td><td>SMS は可／音声は不可</td><td>MFA</td><td>SSPR</td></tr>
+<tr><td>ソフトウェア／ハードウェア OATH トークン</td><td>不可</td><td>MFA</td><td>SSPR</td></tr>
+<tr><td>メール OTP</td><td>不可</td><td>SSPR とサインイン</td><td>SSPR</td></tr>
+<tr><td>外部 MFA（External MFA）</td><td>不可</td><td>MFA</td><td>不可</td></tr>
+<tr><td>QR コード</td><td>可</td><td>不可</td><td>不可</td></tr>
+<tr><td>Verified ID</td><td>不可</td><td>不可</td><td>アカウント回復のみ</td></tr>
+</tbody>
+</table>
+<p>Microsoft がフィッシング耐性ありとして挙げるのは、Windows Hello for Business、Platform Credential for macOS、同期パスキー、FIDO2 セキュリティキー、Authenticator のパスキー、CBA の 6 つである。</p>
+
+<h3>12.2 クラウドのパスワードポリシー</h3>
+<ul>
+  <li>長さ 8〜256 文字、小文字／大文字／数字／記号のうち 3 種類以上。<strong>Unicode 文字は使用不可</strong>。</li>
+  <li>有効期限の既定は<strong>無期限</strong>。ただし 2021 年より前に作成されたテナントは既定 90 日のため、<code>Get-MgDomain</code> で実値の確認が必要。</li>
+  <li>パスワード「変更」では直前のパスワードを再利用できないが、パスワード「リセット」（忘れた場合）では再利用できる。</li>
+  <li>オンプレミスから同期されたユーザーには既定でオンプレミスのポリシーが優先される。クラウド側のポリシー（有効期限・ロックアウト）を効かせるには <code>CloudPasswordPolicyForPasswordSyncedUsersEnabled</code> を有効にする。</li>
+  <li>オンプレミスで Unicode を含むパスワードに変更すると、オンプレでは成功してもクラウドでは失敗しうる。ユーザーにはエラーが表示されないため、リスクベースのパスワード変更と組み合わせるとループする。</li>
+</ul>
+
+<h3>12.3 スマートロックアウト</h3>
+<p>Entra ID には常時スマートロックアウトが働く。既定は <strong>10 回失敗でロックアウト、ロックアウト時間 60 秒</strong>（Azure US Government は 3 回）。以降の失敗でロックアウト時間は延びるが、その増加率は非公開である。直近 3 件の誤ったパスワードハッシュを記録し、同じ誤りを繰り返してもカウントを増やさない（<strong>PTA 環境ではこのハッシュ追跡が働かない</strong>）。値のカスタマイズには Entra ID P1 以上が必要で、21Vianet のテナントでは不可。</p>
+
+<div class="note">
+<p><strong>オンプレミス AD と併用する場合の原則</strong>：Entra 側のしきい値を AD 側より<strong>小さく</strong>（AD を Entra の 2〜3 倍に）、Entra 側のロックアウト時間を AD より<strong>長く</strong>設定する。Entra 側で攻撃を止めることで、パスワードスプレーによるオンプレアカウントのロックアウトを防ぐ。</p>
+</div>
+
+<h3>12.4 一時アクセスパス（TAP）</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">設定</th><th style="width:130px">既定値</th><th>設定範囲</th></tr></thead>
+<tbody>
+<tr><td>最小有効期間</td><td>1 時間</td><td>10〜43,200 分（30 日）</td></tr>
+<tr><td>最大有効期間</td><td>8 時間</td><td>10〜43,200 分</td></tr>
+<tr><td>既定有効期間</td><td>1 時間</td><td>10〜43,200 分</td></tr>
+<tr><td>1 回限りの使用</td><td>False</td><td>True／False（True にするとテナント全体で 1 回限り）</td></tr>
+<tr><td>長さ</td><td>8 文字</td><td>8〜48 文字</td></tr>
+</tbody>
+</table>
+<p>1 ユーザーにつき有効な TAP は 1 件のみ。ワンタイム TAP でパスワードレス方式を登録する場合、<strong>サインインから 10 分以内</strong>に登録を完了する必要がある（これは MFA 登録全般の制約で、TAP 固有ではない）。外部ゲストには付与できず、内部ゲスト（UserType=Guest かつ Entra ID に認証方法を持つ）のみ対象。TAP サインインで発行されたトークンの最大有効期間は、発行時点の TAP 有効期限で上限が設定される。</p>
+
+<h3>12.5 パスキー（FIDO2）</h3>
+<p>パスキーはデバイスバインド型（FIDO2 セキュリティキー、Microsoft Authenticator）と同期型（iCloud キーチェーン、Google パスワードマネージャー）に分かれる。<strong>構成証明（attestation）を強制するとデバイスバインド型のみが許可され、同期パスキーは除外される</strong>。1 ユーザーあたりのパスキー登録上限（10 件）やパスキープロファイルのポリシーサイズ上限（20 KB）については、本書では一次情報を取得していない <span class="tag dt">未確認</span>。</p>
+
+<h3>12.6 番号照合と MFA 必須化</h3>
+<p>Microsoft Authenticator のプッシュ通知では<strong>番号照合が全テナントで有効</strong>であり、ユーザーもテナントもオプトアウトできない。AD FS アダプターと NPS 拡張では、パッチ適用状況により Approve/Deny のままになる場合があり、NPS 拡張 1.2.2216.1 以降では TOTP が要求される。Azure MFA Server は番号照合に非対応（同製品は非推奨）。</p>
+<p>管理ポータルへの MFA 必須化は 2 段階で進行している。フェーズ 1（2024 年 10 月〜）は Azure portal、Microsoft Entra 管理センター、Intune 管理センター（2025 年 2 月からは Microsoft 365 管理センター）への CRUD 操作。フェーズ 2（<strong>2025 年 10 月 1 日〜</strong>）は Azure CLI、Azure PowerShell、Azure モバイルアプリ、IaC ツール、REST API（コントロールプレーン）での作成・更新・削除操作で、読み取りは対象外である。<strong>ブレークグラスアカウントも対象</strong>であり、パスキーまたは CBA での対応が推奨されている。マネージド ID とサービスプリンシパルは対象外。ROPC（リソースオーナーパスワード資格情報フロー）は MFA と非互換で、使用しているアプリは例外をスローする。</p>
+
+<p class="tag">対応パラメータ区分：EAU</p>
+
+<h2 id="c13">第13章　条件付きアクセス・セッション・トークン</h2>
+
+<h3>13.1 条件付きアクセスの上限</h3>
+<p>1 テナントで作成できる条件付きアクセスポリシーは <strong>240</strong>（オン・オフ・レポート専用のすべての状態を含む）。Microsoft は、まず広く単純なポリシーを用意し、特権管理者や高リスクアプリなど特別な場合にのみ細分化することを推奨している。</p>
+<div class="note">
+<p>2026 年 4 月に上限が 240 から 244 に引き上げられたとする第三者報道があるが、本書の参照日（2026-09-19）時点の公式「サービスの制限と制約」ページの記載は <strong>240</strong> である。設計値としては 240 を用い、余裕を持たせること。</p>
+</div>
+
+<h3>13.2 トークンの既定有効期間</h3>
+<table class="tbl">
+<thead><tr><th style="width:300px">トークン</th><th style="width:230px">既定値</th><th>構成可否</th></tr></thead>
+<tbody>
+<tr><td>アクセストークン</td><td>60〜90 分のランダム値（平均 75 分）</td><td><code>AccessTokenLifetime</code> で 10 分〜23:59:59</td></tr>
+<tr><td>アクセストークン（CAE 対応時）</td><td>最大 24〜28 時間</td><td>クライアントとリソースが CAE 対応の場合に自動延長。重大イベント時はほぼリアルタイムで失効</td></tr>
+<tr><td>ID トークン／SAML2 トークン</td><td>1 時間</td><td>同じ <code>AccessTokenLifetime</code> プロパティで制御</td></tr>
+<tr><td>更新トークン（非アクティブ最大時間）</td><td>90 日</td><td><strong>構成不可</strong></td></tr>
+<tr><td>更新トークン／セッショントークンの最大有効期間</td><td>失効するまで（Until-revoked）</td><td><strong>構成不可</strong></td></tr>
+<tr><td>非永続セッショントークン</td><td>非アクティブ 24 時間</td><td>使用のたびに延長</td></tr>
+<tr><td>永続セッショントークン</td><td>非アクティブ 90 日</td><td>使用のたびに延長</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<p><strong>2021-01-30 以降、更新トークンとセッショントークンの有効期間はトークン有効期間ポリシーで構成できない</strong>。既存ポリシーに残っていても無視される。再認証の頻度は<strong>条件付きアクセスのサインイン頻度</strong>で制御する。トークン有効期間ポリシーには管理センターの UI がなく、Microsoft Graph／PowerShell のみで管理する。また<strong>組織レベルのポリシーがアプリレベルより優先される</strong>ため、アプリ単位の設定が効かない場合は組織レベルのポリシーの有無を確認する。</p>
+</div>
+
+<h3>13.3 セッション制御</h3>
+<ul>
+  <li><strong>サインイン頻度</strong>：時間または日で指定するか「毎回」を選択する。「毎回」でも 5 分のクロックスキューが考慮され、5 分以内に MFA を完了していれば再度要求されない。</li>
+  <li><strong>永続的ブラウザーセッション</strong>：対象は「すべてのクラウドアプリ」である必要がある（ブラウザーのタブはセッショントークンを共有するため）。会社のブランド設定の「サインインしたままにする」よりポリシー側が優先される。</li>
+  <li>サインイン頻度を使う前に「信頼済みデバイスで MFA を記憶する」を無効化する。併用すると予期しないプロンプトが発生する。</li>
+  <li>既知の問題：モバイルデバイスでサインイン頻度の間隔経過後の認証に平均 30 秒程度かかる。iOS で証明書を第 1 要素にしたアプリに Intune MAM ポリシーを併用するとサインインがブロックされる。Microsoft Entra Private Access は「毎回」に非対応。</li>
+  <li>SAML の <code>NotOnOrAfter</code> は、ポリシーで設定した有効期間に <strong>5 分のクロックスキュー</strong>を加えた値になる。<code>SubjectConfirmationData</code> の <code>NotOnOrAfter</code> は影響を受けない。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：ECA</p>
+
+<h2 id="c14">第14章　ロール・管理単位・ID ガバナンス（PIM 含む）</h2>
+
+<h3>14.1 ロールと管理単位の上限</h3>
+<ul>
+  <li>カスタムロール：<strong>100 / テナント</strong>。1 プリンシパルあたりのカスタムロール割り当ては 150。</li>
+  <li>組み込みロールの割り当て：テナントスコープは無制限、AU やオブジェクト等の<strong>非テナントスコープは 1 プリンシパルあたり 100</strong>。</li>
+  <li>ロールの追加・取り消しの反映には<strong>最大 15 分</strong>（またはサインアウト・サインイン）を要する。</li>
+  <li>管理単位（AU）：1 リソースが所属できる AU は 30。テナント内の AU 総数に上限はないが、<strong>制限付き管理 AU は 100</strong> まで。動的 AU は動的グループと合算で 15,000。</li>
+  <li>グループをグループの所有者にすることはできない。</li>
+</ul>
+
+<h3>14.2 PIM の設定値</h3>
+<ul>
+  <li><strong>アクティブ化の最大時間：1〜24 時間</strong>（スライダーで設定）。</li>
+  <li>アクティブ化時の MFA、条件付きアクセス認証コンテキスト、理由の入力、チケット番号、承認の要否を役割ごとに設定する（ロール設定は役割単位で独立）。</li>
+  <li>認証コンテキストで再認証を求めた場合、<strong>10 分間のウィンドウ</strong>内であれば別の役割のアクティブ化で再認証は要求されない（Entra ロール／Azure リソースロール／PIM for Groups をまたいで適用）。</li>
+  <li>認証コンテキストを設定したのに対象の条件付きアクセスポリシーが存在しない場合、保護機構として <strong>MFA が要求される</strong>（ポリシーがオフ・レポート専用・対象外の場合はこの保護は働かない）。</li>
+  <li>割り当て期間は「永続的な対象（eligible）割り当てを許可」か「対象割り当ての有効期限」を、アクティブ割り当ても同様に選択する。</li>
+  <li>1 イベントで送信される通知メールは<strong>最大 1,000 宛先</strong>。</li>
+  <li>承認者を設定せずに「承認必須」とし、全特権ロール管理者が対象割り当てのみという状態にすると<strong>テナントからロックアウトされる</strong>。緊急アクセスアカウントを必ず用意する。</li>
+</ul>
+
+<h3>14.3 ID ガバナンス機能のライセンス境界</h3>
+<p>エンタイトルメント管理・アクセスレビュー・PIM の基本機能は Entra ID P2 でも利用できるが、Microsoft Entra ID Governance（または Entra Suite）が必要な機能が明確に分かれている。</p>
+<ul>
+  <li><strong>ID Governance が必要</strong>：ライフサイクルワークフロー、機械学習支援のアクセス認定、非アクティブゲストのレポート、カタログアクセスレビュー、スポンサー承認、カスタム拡張（Logic Apps）、自動割り当てポリシー、Verified ID 連携、ID Protection／インサイダーリスク連携、クロステナント同期（グループ）、クロスクラウド同期、アカウント検出。</li>
+  <li><strong>ライフサイクルワークフローの上限</strong>：ワークフロー 50 個、カスタムタスク拡張 100 個。</li>
+  <li>ライセンス数の考え方：エンタイトルメント管理は「アクセスパッケージを<strong>要求できる</strong>ユーザー数」、アクセスレビューは「レビューされるユーザー＋レビューする人」の合計で計算する。</li>
+  <li>PIM のライセンスが失効すると、<strong>対象（eligible）割り当ては削除され</strong>、進行中のアクセスレビューは終了し、設定も削除される。永続的な割り当ては影響を受けない。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：EID / EGV / ELC</p>
+
+<h2 id="c15">第15章　監視・ログ・ID Protection</h2>
+
+<h3>15.1 ログの保持期間</h3>
+<table class="tbl">
+<thead><tr><th style="width:300px">レポート</th><th style="width:130px">Entra ID Free</th><th style="width:130px">P1</th><th>P2</th></tr></thead>
+<tbody>
+<tr><td>監査ログ</td><td>7 日</td><td>30 日</td><td>30 日</td></tr>
+<tr><td>サインインログ</td><td>7 日</td><td>30 日</td><td>30 日</td></tr>
+<tr><td>MFA 使用状況</td><td>30 日</td><td>30 日</td><td>30 日</td></tr>
+<tr><td>Microsoft Graph アクティビティログ</td><td>利用不可</td><td colspan="2">ストレージ／分析ツールへの連携が前提（保持されない）</td></tr>
+<tr><td>リスクのあるサインイン</td><td>7 日</td><td>30 日</td><td>90 日</td></tr>
+<tr><td>リスクのあるユーザー</td><td colspan="3">無制限（リスクが修復されるまで削除されない）</td></tr>
+<tr><td>External ID Basic のログ</td><td colspan="3">7 日</td></tr>
+</tbody>
+</table>
+<p>保持期間の延長は Azure Monitor によるストレージアカウント／Log Analytics への転送で行う。<strong>ログ保持の変更は遡及しない</strong>——Free から P1/P2 にアップグレードしても、期限切れのデータは復元できない。なお Entra ID の監査ログと Microsoft 365 統合監査ログ（UAL）は別物であり、UAL の保持は Microsoft Purview Audit で管理される。</p>
+
+<h3>15.2 ID Protection のリスク検出</h3>
+<p>サインインリスク検出は 19 種類、ユーザーリスク検出は 10 種類が定義されている。多くは <strong>Entra ID P2 が前提</strong>で、P1／Free では詳細が見えず「その他のリスクが検出されました（Additional risk detected）」として表示される。</p>
+<ul>
+  <li><strong>Free／P1 でも詳細が見える検出</strong>：匿名 IP アドレス、リークした資格情報、Microsoft Entra 脅威インテリジェンス、管理者によるユーザー侵害の確認、その他のリスク検出。</li>
+  <li><strong>Defender for Cloud Apps / Defender for Endpoint / Defender for Office 365 が必要な検出</strong>：匿名 IP アドレスからのアクティビティ、あり得ない移動、新しい国、機密ファイルへの大量アクセス、疑わしい受信トレイ転送・操作ルール、PRT アクセスの試行、疑わしい送信パターン、Attacker in the Middle。</li>
+  <li><strong>学習期間</strong>：見慣れないサインインプロパティは最短 5 日（動的）、普段と異なる移動（atypical travel）は 14 日または 10 回のサインインのいずれか早い方。</li>
+  <li>リークした資格情報は常に「高」リスク。PHS が有効であればクラウドでのパスワードリセットでオンプレミス側のリスクも解消される。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：EGV</p>
+
+<h2 id="c16">第16章　ハイブリッド ID（Connect Sync・Cloud Sync・PHS・トポロジ）</h2>
+
+<h3>16.1 Connect Sync と Cloud Sync の選択</h3>
+<table class="tbl">
+<thead><tr><th style="width:190px">観点</th><th>Entra Connect Sync</th><th>Entra Cloud Sync</th></tr></thead>
+<tbody>
+<tr><td>構成の所在</td><td>オンプレミスのサーバー（SQL に格納）</td><td>クラウド（Entra 管理センターで管理）</td></tr>
+<tr><td>同期周期</td><td>既定 30 分（変更可）</td><td>2 分（スケジューラーベース）</td></tr>
+<tr><td>可用性</td><td>1 テナントに 1 台（ステージングサーバーは可）</td><td>複数エージェントによる自動フェイルオーバー</td></tr>
+<tr><td>切断された複数フォレスト</td><td>単一サーバーから全フォレストに到達できることが必須</td><td>ネイティブに対応</td></tr>
+<tr><td>方向</td><td>AD → Entra（書き戻しは個別機能）</td><td>クラウド → AD のグループプロビジョニングにも対応</td></tr>
+<tr><td>プロトコル</td><td>専用のバックエンド</td><td>SCIM＋Azure Service Bus（送信のみ）</td></tr>
+</tbody>
+</table>
+<p>Microsoft はハイブリッド ID の戦略的方向として Cloud Sync を位置づけているが、機能差は残るため、移行判断は公式の比較表（decision guide）で行う。</p>
+
+<h3>16.2 Connect Sync のスケジューラー</h3>
+<ul>
+  <li>同期サイクルの既定は <strong>30 分</strong>。<code>Get-ADSyncScheduler</code> で現在値を確認し、<code>Set-ADSyncScheduler -CustomizedSyncCycleInterval</code> で変更する。<code>AllowedSyncCycleInterval</code> より短くはできない。</li>
+  <li><strong>7 日以内に差分同期が実行されない</strong>と同期問題が発生し、完全同期が必要になる（ステージングサーバーも同じ）。</li>
+  <li>運用ログの保持（<code>PurgeRunHistoryInterval</code>）の既定は <strong>7 日</strong>。</li>
+  <li>スケジューラー構成は Entra ID 側に保存され、プライマリの変更はステージングサーバーにも反映される（<code>IsStagingModeEnabled</code> を除く）。</li>
+  <li>構成変更時は <code>Set-ADSyncScheduler -SyncCycleEnabled $false</code> で一時停止する。インストールウィザードを開いたままにするとスケジューラーが停止する点に注意。</li>
+  <li>同期規則を変更した場合は完全同期、インポート属性を追加した場合は完全インポートが必要。コネクタ単位で <code>Set-ADSyncSchedulerConnectorOverride</code> を使うと全体の完全同期を避けられる。</li>
+</ul>
+
+<h3>16.3 パスワードハッシュ同期（PHS）の内部動作</h3>
+<ol>
+  <li>2 分ごとに同期エージェントが MS-DRSR レプリケーションプロトコルで DC から <code>unicodePwd</code>（MD4 ハッシュ）を取得する。ADDS コネクタアカウントには「ディレクトリ変更のレプリケート」「すべてのディレクトリ変更のレプリケート」の権限が必要（既定で付与される）。</li>
+  <li>DC は RPC セッションキーとソルトの MD5 ハッシュで暗号化して送信する。</li>
+  <li>エージェントは復号後、16 バイトのハッシュを 32 バイト 16 進文字列に変換し、UTF-16 でバイナリに戻して 64 バイトに拡張する。</li>
+  <li><strong>ユーザーごとに 10 バイトのソルト</strong>を付加し、<strong>PBKDF2（HMAC-SHA256、1,000 回反復）</strong>を適用する。</li>
+  <li>32 バイトのハッシュにソルトと反復回数を連結し、TLS で Entra ID に送信する。<strong>元の MD4 ハッシュは送信されず、SQL にも保存されない</strong>ため、クラウド側の値をオンプレミスの Pass-the-Hash に使うことはできない。</li>
+</ol>
+<p>同期周期の 2 分は<strong>変更できない</strong>。FIPS モードのサーバーでは MD5 が無効化されるため、<code>miiserver.exe.config</code> に <code>&lt;enforceFIPSPolicy enabled="false" /&gt;</code> を追加する必要がある（ただし特定バージョンでは、このファイルの変更が同期失敗の原因になる既知の問題がある）。</p>
+<p>PHS 対象ユーザーのクラウドパスワードは既定で「無期限」になり、Connect が <code>PasswordPolicies</code> 属性に <code>DisablePasswordExpiration</code> を書き込む。クラウド側の有効期限を効かせたい場合は <code>CloudPasswordPolicyForPasswordSyncedUsersEnabled</code> を有効化するが、既存ユーザーの属性はパスワード変更時にしか更新されないため、<strong>PHS 有効化の前に設定するのが望ましい</strong>。<code>accountExpires</code> 属性は同期されないため、AD で期限切れのアカウントもクラウドでは有効なままとなる（スクリプトによる無効化が必要）。</p>
+
+<h3>16.4 トポロジの制約</h3>
+<ul>
+  <li><strong>1 テナントにつき同期サーバーは 1 台</strong>。ステージングサーバーのみ例外で、オブジェクトを排他的に分けても複数台構成はサポートされない。</li>
+  <li>複数フォレストは 1 台のサーバーからすべてに到達できる必要がある（サーバーはドメイン参加必須）。</li>
+  <li>1 つの AD を複数テナントへ同期する場合、<strong>テナントごとに Connect サーバーが必要</strong>。同じ sourceAnchor を別テナントで使うことは可能。</li>
+  <li>書き戻し（デバイス・グループ・Exchange ハイブリッド）は<strong>1 テナントのみ</strong>。パスワード書き戻しは複数テナントで構成できる。</li>
+  <li>同一のカスタムドメイン名を複数テナントで検証することはできない（異なる Azure 環境間でも不可）。</li>
+  <li>シームレス SSO と Entra ハイブリッド参加（非ターゲット型）のような<strong>フォレストレベルの構成は複数テナントで併用できない</strong>（後から構成した方が前の構成を壊す）。</li>
+  <li>Connect のバックエンドに Connect 以外のソフトウェアからアクセスすることはサポートされない。</li>
+</ul>
+
+<h3>16.5 サイジングと前提条件</h3>
+<table class="tbl">
+<thead><tr><th style="width:260px">AD のオブジェクト数</th><th style="width:110px">CPU</th><th style="width:110px">メモリ</th><th>ディスク</th></tr></thead>
+<tbody>
+<tr><td>10,000 未満／10,000〜50,000</td><td>1.6 GHz</td><td>6 GB</td><td>70 GB</td></tr>
+<tr><td>50,000〜100,000</td><td>1.6 GHz</td><td>16 GB</td><td>100 GB</td></tr>
+<tr><td>100,000〜300,000（以降フル SQL Server 必須）</td><td>1.6 GHz</td><td>32 GB</td><td>300 GB</td></tr>
+<tr><td>300,000〜600,000</td><td>1.6 GHz</td><td>32 GB</td><td>450 GB</td></tr>
+<tr><td>600,000 超</td><td>1.6 GHz</td><td>32 GB</td><td>500 GB</td></tr>
+</tbody>
+</table>
+<ul>
+  <li>既定の SQL Server 2019 Express LocalDB は 10 GB 上限で、<strong>約 100,000 オブジェクト</strong>が目安。</li>
+  <li>SQL Server はメインストリームサポート中のバージョン（SQL Server 2022 まで）。<strong>Azure SQL Database／Managed Instance は非サポート</strong>。照合順序は大文字小文字を区別しない（_CI_）ものに限る。<strong>1 SQL インスタンスにつき同期エンジンは 1 つ</strong>。名前付きパイプは非サポート。</li>
+  <li>サーバーはドメイン参加必須、<strong>Server Core 非サポート</strong>（フル GUI が必要）。RODC は使用できない。</li>
+  <li>.NET Framework は 4.6.2 以上（必須アップグレード版の要件は 4.7.2）、PowerShell 5.0 以上。Connect 2.0 以降は <strong>TLS 1.2 必須</strong>（1.0/1.1 では導入が失敗する）。</li>
+  <li>Connect サーバーは<strong>コントロールプレーン（Tier 0）資産</strong>として扱う。ソフトマッチ（<code>BlockSoftMatch</code>）とハードマッチのテイクオーバーを無効化することが推奨されている。</li>
+  <li>プロキシのアイドルタイムアウトは 6 分以上（Entra ID の応答に最大 5 分かかるため）。</li>
+</ul>
+
+<h3>16.6 ポート</h3>
+<p>Connect サーバー→ AD：DNS 53、Kerberos 88、MS-RPC 135、LDAP 389、SMB 445（シームレス SSO とパスワード書き戻し）、LDAPS 636、GC 3268（シームレス SSO）、WinRM 5985／ADWS 9389（gMSA を使う AD FS 構成時）、RPC 動的 49152–65535。Connect サーバー→ Entra ID：HTTP 80（CRL）と HTTPS 443。Connect Health エージェント：Azure Service Bus 5671（推奨、最新版では不要）と HTTPS 443。WAP →ユーザー：443 と証明書認証用 49443。</p>
+
+<p class="tag">対応パラメータ区分：EHY</p>
+
+<h2 id="c17">第17章　Microsoft Entra Domain Services と AD 最小化</h2>
+
+<h3>17.1 位置づけ</h3>
+<p>Entra Domain Services は、ドメイン参加・グループポリシー・LDAP・Kerberos／NTLM を必要とするレガシーアプリのための<strong>マネージドドメイン</strong>である。Microsoft は「オンプレミス AD の一般的な代替」ではなく、AD 最小化の途上で残るレガシーワークロードのための<strong>移行期の橋渡し</strong>と位置づけている。</p>
+
+<h3>17.2 仕様</h3>
+<ul>
+  <li>マネージドドメインには DC が 2 台自動配置され、<strong>管理者は DC にサインインできない</strong>。管理は参加済みの管理用 VM に RSAT を入れて行う。</li>
+  <li>同期は Entra ID からの<strong>一方向</strong>。マネージドドメイン内で作成したオブジェクトは Entra ID に戻らない。</li>
+  <li>フォレストは 1 ドメインのみ。オンプレミス AD とはフォレスト信頼（双方向／一方向）を構成できる。</li>
+  <li>LDAP の書き込みは<strong>マネージドドメイン内で作成したオブジェクトに限られる</strong>。Entra ID から同期したオブジェクトは書き込めない。</li>
+  <li>クラウド専用ユーザーは<strong>パスワードを変更するまで</strong>マネージドドメインに同期されない（NTLM／Kerberos のハッシュが生成されないため）。オンプレミス同期ユーザーはレガシーパスワードハッシュの同期を有効にする必要がある。</li>
+  <li>外部ディレクトリ（B2B 招待元）のアカウントは利用できない。</li>
+</ul>
+
+<table class="tbl">
+<thead><tr><th style="width:130px">SKU</th><th style="width:210px">推奨オブジェクト数</th><th style="width:210px">推奨認証量</th><th>バックアップ頻度</th></tr></thead>
+<tbody>
+<tr><td>Standard</td><td>25,000 まで</td><td>3,000 認証／時 まで</td><td>5 日ごと</td></tr>
+<tr><td>Enterprise</td><td>25,001〜100,000</td><td>3,001〜10,000 認証／時</td><td>3 日ごと</td></tr>
+<tr><td>Premium</td><td>100,001〜500,000</td><td>10,001〜70,000 認証／時</td><td>毎日（7 日保持、3 回に 1 回を 30 日保持）</td></tr>
+</tbody>
+</table>
+<p>表の値は<strong>強制される上限ではなく推奨容量</strong>であり、SKU が上がるほど割り当てられる計算リソースが増える。SKU は作成後に変更できる。障害時の復旧目標は、DC の復元を要する障害で RPO 5 日・RTO 2 時間〜4 日、Microsoft サポートの診断で判明した問題は RPO 0 分・RTO 2 時間〜4 日とされている。</p>
+
+<p class="tag">対応パラメータ区分：EDS</p>
+
+<h2 id="c18">第18章　ライセンスとコスト構造</h2>
+
+<h3>18.1 価格（Microsoft 公式価格ページ、年間契約・月額・USD）</h3>
+<table class="tbl">
+<thead><tr><th style="width:330px">プラン</th><th style="width:170px">価格</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td>Microsoft Entra ID Free</td><td>無償</td><td>Azure／Microsoft 365 等のサブスクリプションに含まれる</td></tr>
+<tr><td>Microsoft Entra ID P1</td><td>$7.00 / ユーザー / 月</td><td>M365 E3/E5/E7、F1/F3、EMS E3、M365 Business Premium に含まれる</td></tr>
+<tr><td>Microsoft Entra ID P2</td><td>$10.00 / ユーザー / 月</td><td>M365 E5/E7、Defender Suite、EMS E5 に含まれる</td></tr>
+<tr><td>Microsoft Entra Suite</td><td>$12.00 / ユーザー / 月</td><td>P1 以上の契約が前提。Private Access／Internet Access／ID Governance／ID Protection／Verified ID（プレミアム）を含む。M365 E7 にも含まれる</td></tr>
+<tr><td>Microsoft Entra ID Governance</td><td>$7.00 / ユーザー / 月</td><td>アドオン</td></tr>
+<tr><td>Microsoft Entra Internet Access</td><td>$5.00 / ユーザー / 月</td><td>—</td></tr>
+<tr><td>Microsoft Entra Private Access</td><td>$5.00 / ユーザー / 月</td><td>—</td></tr>
+<tr><td>Microsoft Entra Workload ID</td><td>$3.00 / ワークロード ID / 月</td><td>—</td></tr>
+<tr><td>Microsoft Entra Verified ID</td><td>無償（Face Check はプレミアム）</td><td>すべての Entra ID サブスクリプションに含まれる</td></tr>
+<tr><td>Microsoft Entra External ID</td><td>最初の 50,000 MAU まで無償</td><td>超過分は従量課金。詳細は External ID 価格ページ</td></tr>
+<tr><td>Microsoft Entra Domain Services</td><td>SKU に応じた時間課金</td><td>公式価格ページで要確認</td></tr>
+</tbody>
+</table>
+<p>価格は 2026-09-19 時点の Microsoft 公式価格ページ（米国・USD）の表示値であり、日本円価格・実売価格・EA／CSP 条件は別途確認が必要である。</p>
+
+<h3>18.2 機能とライセンスの対応（抜粋）</h3>
+<ul>
+  <li><strong>Entra ID Free</strong>：セキュリティ既定値群、SSPR（クラウドのみ）、組み込みロール、基本的な監査・サインインログ（7 日）。</li>
+  <li><strong>P1 が必要</strong>：条件付きアクセス、アプリケーションプロキシ、SSPR のパスワード書き戻し、カスタムロール、AU 管理者、Connect Health、スマートロックアウト値のカスタマイズ、グループベースライセンス（実務上）、クロステナント同期（ユーザー）。</li>
+  <li><strong>P2 が必要</strong>：ID Protection（リスクポリシー・詳細レポート）、リスクベースの条件付きアクセス、PIM、アクセスレビュー（従来 GA 範囲）、エンタイトルメント管理（従来 GA 範囲）。</li>
+  <li><strong>ID Governance／Entra Suite が必要</strong>：第14章 14.3 を参照。</li>
+  <li><strong>Entra Connect / Cloud Sync 自体は無償</strong>（Azure サブスクリプションに含まれる）。ただし Connect Health は P1 が必要。</li>
+  <li>マネージド ID には追加ライセンスが不要。</li>
+  <li>条件付きアクセスのライセンスが失効しても既存ポリシーは自動的に無効化・削除されず、参照と削除はできるが更新はできなくなる。</li>
+</ul>
+
+<p class="tag">対応パラメータ区分：ELC</p>
+
+<h2 id="c19">第19章　時間軸で管理すべき確定事項（2025〜2027）</h2>
+
+<table class="tbl">
+<thead><tr><th style="width:150px">期日</th><th style="width:300px">事象</th><th>影響と対応</th></tr></thead>
+<tbody>
+<tr><td><strong>2026-09-30</strong></td><td>Entra Connect Sync の必須アップグレード期限</td><td>バージョン <strong>2.5.79.0 未満のすべての同期サービスが停止</strong>する。アップグレードするまで同期は失敗し続ける。インストーラーは Entra 管理センターからのみ入手可能。前提は .NET Framework 4.7.2 と TLS 1.2。<strong>本書作成時点（2026-09-19）で残り 11 日</strong></td></tr>
+<tr><td>2025-10-01</td><td>MFA 必須化フェーズ 2 開始</td><td>Azure CLI／PowerShell／モバイルアプリ／IaC／REST API での作成・更新・削除に MFA が必要。読み取りは対象外。ユーザー ID をサービスアカウントとして使っている自動化が停止する</td></tr>
+<tr><td>2026-07-01</td><td>フェーズ 2 の延期申請の期限</td><td><code>aka.ms/postponePhase2MFA</code> で延期した場合の最終期日。フェーズ 1 を延期していた場合、フェーズ 2 も同日まで自動的に延期される</td></tr>
+<tr><td>2025-09-30</td><td>フェーズ 1 の延期申請の期限（終了済み）</td><td>—</td></tr>
+<tr><td>随時（12 か月ローリング）</td><td>Entra Connect 2.x の個別バージョン失効</td><td>新バージョンのリリースから <strong>12 か月</strong>で旧バージョンがサポート終了。例：2.5.79.0 は 2026-10-23、2.5.190.0 は 2027-02-02、2.6.1.0 は 2027-03-10、2.6.3.0 は 2027-07-07、2.6.84.0 は 2027-09-16。最新は <strong>2.6.91.0（2026-09-16 リリース）</strong></td></tr>
+<tr><td>提供終了済み</td><td>Entra Connect 1.x 系</td><td>すべてのバージョンがサポート対象外で、<strong>同期が機能しない</strong></td></tr>
+<tr><td>2021-01-30</td><td>更新／セッショントークン有効期間の構成廃止</td><td>既存ポリシーの該当プロパティは無視される。条件付きアクセスのサインイン頻度へ移行</td></tr>
+<tr><td>2025 年（4〜7 月）</td><td>MSOnline／AzureAD PowerShell モジュールの提供終了</td><td>Microsoft Graph PowerShell SDK または Microsoft Entra PowerShell への移行が必要 <span class="tag dt">一次情報未取得</span></td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<p><strong>最優先で確認すべき 1 件</strong>：Entra Connect Sync のバージョン。<code>Get-ADSyncScheduler</code> と製品バージョンを確認し、2.5.79.0 未満であれば 2026-09-30 までに最新版（2.6.91.0）へアップグレードする。ステージングサーバーを含むすべての同期サーバーが対象である。</p>
+</div>
+
+<h2 id="c20">第20章　制約事項・未確認事項</h2>
+
+<h3>20.1 本書で「未確認」とした項目</h3>
+<table class="tbl">
+<thead><tr><th style="width:360px">項目</th><th>状況</th></tr></thead>
+<tbody>
+<tr><td>既定ドメインポリシーのパスワード履歴（24）・最短使用期間（1 日）・複雑さの要件（有効）</td><td>広く知られた値だが、本書では Microsoft 公式ページの原文を取得していない</td></tr>
+<tr><td><code>ms-DS-MachineAccountQuota</code> の既定値 10</td><td>同上。実環境では <code>Get-ADObject</code> で実値を確認すること</td></tr>
+<tr><td>gMSA の <code>msDS-ManagedPasswordInterval</code> 既定 30 日、KDS ルートキーの 10 時間伝播</td><td>同上</td></tr>
+<tr><td>RODC の Allowed RODC Password Replication Group が既定で空であること</td><td>同上</td></tr>
+<tr><td>パスキー（FIDO2）の 1 ユーザーあたり登録上限（10）とパスキープロファイルの 20 KB 制限</td><td>第三者情報のみ。公式ドキュメントで再確認が必要</td></tr>
+<tr><td>条件付きアクセスポリシー上限の 244 への引き上げ</td><td>第三者報道のみ。公式「サービスの制限と制約」の記載は 240</td></tr>
+<tr><td>MSOnline／AzureAD PowerShell の正確な提供終了日</td><td>Microsoft のブログ記事が根拠。Learn 上の確定記載を取得していない</td></tr>
+<tr><td>Entra Domain Services の価格</td><td>公式価格ページで「要問い合わせ」表示。SKU 別の時間単価を取得していない</td></tr>
+<tr><td>サイト間レプリケーションにおける KCC のトポロジ生成間隔（一般に 15 分）</td><td>公式ページで数値を確認できなかった</td></tr>
+<tr><td>SYSVOL（DFSR）のステージングクォータ既定値</td><td>本書の調査範囲外</td></tr>
+</tbody>
+</table>
+
+<h3>20.2 本書が扱わなかった領域</h3>
+<ul>
+  <li>AD CS（証明書テンプレート、ESC 系の設定不備）、AD FS の詳細設定、AD RMS、AD LDS の運用。</li>
+  <li>Microsoft Entra Internet Access / Private Access（Global Secure Access）、Verified ID の発行フロー、Microsoft Entra Permissions Management。</li>
+  <li>Microsoft Intune によるデバイス管理、Windows Hello for Business の展開設計、Defender for Identity による AD 監視。</li>
+  <li>Azure RBAC（サブスクリプション／リソースのロール）。Entra ロールとは別体系である。</li>
+  <li>B2C（旧 Azure AD B2C）テナントの個別仕様。</li>
+</ul>
+
+<h3>20.3 値の再確認手順</h3>
+<ol>
+  <li>別冊の出典一覧表から対象の URL を開く。</li>
+  <li>ページ冒頭の <code>ms.date</code>／「最終更新日」を確認し、本書の参照日（2026-09-19）より新しければ差分を確認する。</li>
+  <li>変更があれば第II編の該当行を改訂し、本書の該当章と第19章（時間軸）を更新する。</li>
+  <li>四半期に 1 回、少なくとも「サービスの制限と制約」「Entra Connect バージョン履歴」「機能レベル」「What's new in Windows Server」の 4 件は確認する。</li>
+</ol>
+
+<footer>
+<p>Microsoft Entra ID / Active Directory 技術仕様書（EAD-SPEC-2026-01 v1.0）／作成日 2026-09-19。<br>
+記載内容はすべて Microsoft 公式ドキュメント（参照日 2026-09-19）に基づく。数値は変更される可能性があるため、適用前に別冊の URL で最新の記載を確認すること。</p>
+</footer>
+
+</div>
+</body>
+</html>
